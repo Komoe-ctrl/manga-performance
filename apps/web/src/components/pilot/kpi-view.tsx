@@ -7,6 +7,7 @@ import type { HotelAlertLevel } from "@manga/core/kpi/hotel";
 import type { PilotResults } from "@/lib/services/pilot";
 import { Field, Select } from "@/components/ui/field";
 import { cn } from "@/lib/utils/cn";
+import { formatDelta, type DeltaKind } from "@/lib/utils/delta";
 import { CHART_COLORS, fcfa, num, pct } from "./format";
 
 export const ALERT_STYLE: Record<HotelAlertLevel, { icon: typeof Info; tone: string; label: string }> = {
@@ -34,15 +35,15 @@ export function KpiView({ data, showAlerts = true }: { data: PilotResults; showA
   const k = current.kpis;
   const p = previous?.kpis;
 
-  const cards: { label: string; value: string; now: number | null; before: number | null | undefined; hint: string; lowerIsBetter?: boolean }[] = [
-    { label: "RevPAR", value: fcfa(k.revpar === null ? null : Math.round(k.revpar)), now: k.revpar, before: p?.revpar, hint: "CA chambres / chambres disponibles" },
-    { label: "TRevPAR", value: fcfa(k.trevpar === null ? null : Math.round(k.trevpar)), now: k.trevpar, before: p?.trevpar, hint: "Revenus totaux / chambres disponibles" },
-    { label: "GOP", value: fcfa(k.gop), now: k.gop, before: p?.gop, hint: "Revenus − charges départementales − charges non réparties" },
-    { label: "GOPPAR", value: fcfa(k.goppar === null ? null : Math.round(k.goppar)), now: k.goppar, before: p?.goppar, hint: "GOP / chambres disponibles" },
-    { label: "GOP Margin", value: pct(k.gopMarginPct), now: k.gopMarginPct, before: p?.gopMarginPct, hint: "GOP / revenus totaux" },
-    { label: "Taux d'occupation", value: pct(k.tauxOccupationPct), now: k.tauxOccupationPct, before: p?.tauxOccupationPct, hint: "Chambres vendues / chambres disponibles" },
-    { label: "ADR", value: fcfa(k.adr === null ? null : Math.round(k.adr)), now: k.adr, before: p?.adr, hint: "CA chambres / chambres vendues" },
-    { label: "Poids des OTA", value: pct(k.poidsOtaPct), now: k.poidsOtaPct, before: p?.poidsOtaPct, hint: "Commissions OTA / CA chambres (proposition, à valider)", lowerIsBetter: true },
+  const cards: { label: string; value: string; kind: DeltaKind; now: number | null; before: number | null | undefined; hint: string; lowerIsBetter?: boolean }[] = [
+    { label: "RevPAR", kind: "amount", value: fcfa(k.revpar === null ? null : Math.round(k.revpar)), now: k.revpar, before: p?.revpar, hint: "CA chambres / chambres disponibles" },
+    { label: "TRevPAR", kind: "amount", value: fcfa(k.trevpar === null ? null : Math.round(k.trevpar)), now: k.trevpar, before: p?.trevpar, hint: "Revenus totaux / chambres disponibles" },
+    { label: "GOP", kind: "amount", value: fcfa(k.gop), now: k.gop, before: p?.gop, hint: "Revenus − charges départementales − charges non réparties" },
+    { label: "GOPPAR", kind: "amount", value: fcfa(k.goppar === null ? null : Math.round(k.goppar)), now: k.goppar, before: p?.goppar, hint: "GOP / chambres disponibles" },
+    { label: "GOP Margin", kind: "ratio", value: pct(k.gopMarginPct), now: k.gopMarginPct, before: p?.gopMarginPct, hint: "GOP / revenus totaux" },
+    { label: "Taux d'occupation", kind: "ratio", value: pct(k.tauxOccupationPct), now: k.tauxOccupationPct, before: p?.tauxOccupationPct, hint: "Chambres vendues / chambres disponibles" },
+    { label: "ADR", kind: "amount", value: fcfa(k.adr === null ? null : Math.round(k.adr)), now: k.adr, before: p?.adr, hint: "CA chambres / chambres vendues" },
+    { label: "Poids des OTA", kind: "ratio", value: pct(k.poidsOtaPct), now: k.poidsOtaPct, before: p?.poidsOtaPct, hint: "Commissions OTA / CA chambres (proposition, à valider)", lowerIsBetter: true },
   ];
 
   const s = current.structure;
@@ -71,20 +72,20 @@ export function KpiView({ data, showAlerts = true }: { data: PilotResults; showA
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicateurs du mois">
         {cards.map((c) => {
-          const delta = c.now !== null && c.before !== null && c.before !== undefined && c.before !== 0 ? ((c.now - c.before) * 100) / Math.abs(c.before) : null;
-          const better = delta === null ? null : c.lowerIsBetter ? delta < 0 : delta > 0;
+          const delta = formatDelta(c.kind, c.now, c.before);
+          const better = delta === null || delta.direction === "flat" ? null : c.lowerIsBetter ? delta.direction === "down" : delta.direction === "up";
           return (
             <li key={c.label} className="rounded-xl border border-border bg-background p-4">
               <p className="text-sm text-muted-foreground">{c.label}</p>
               <p className="mt-1 text-xl font-bold tabular-nums text-primary">{c.value}</p>
               <p className="mt-0.5 min-h-4 text-xs text-muted-foreground">{c.hint}</p>
-              <p className={cn("mt-1 flex items-center gap-1 text-xs font-medium", delta === null ? "text-muted-foreground" : better ? "text-success" : "text-danger")}>
+              <p className={cn("mt-1 flex items-center gap-1 text-xs font-medium", delta === null || better === null ? "text-muted-foreground" : better ? "text-success" : "text-danger")}>
                 {delta === null ? (
                   "Pas de mois précédent comparable"
                 ) : (
                   <>
-                    {delta >= 0 ? <TrendingUp className="h-3.5 w-3.5" aria-hidden /> : <TrendingDown className="h-3.5 w-3.5" aria-hidden />}
-                    {delta >= 0 ? "+" : ""}{num(delta, 1)} % vs mois précédent
+                    {delta.direction === "down" ? <TrendingDown className="h-3.5 w-3.5" aria-hidden /> : <TrendingUp className="h-3.5 w-3.5" aria-hidden />}
+                    {delta.text} vs mois précédent
                   </>
                 )}
               </p>

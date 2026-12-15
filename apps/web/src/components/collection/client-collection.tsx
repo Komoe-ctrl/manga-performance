@@ -195,18 +195,18 @@ function ReadOnlyMatrix({ rows, months, analyst }: { rows: TrackingRow[]; months
         </div>
       </div>
       <div className="relative overflow-x-auto rounded-xl border border-border bg-background">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Statut des dépôts par entité et par mois</caption>
           <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2">Entité</th>
+              <th scope="col" className="sticky left-0 z-10 bg-muted px-3 py-2">Entité</th>
               {months.map((m) => <th key={m.key} scope="col" className="px-2 py-2 text-center capitalize">{m.label}</th>)}
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.plan.id} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 text-left font-normal"><p className="font-semibold text-primary">{r.entity.name}</p><p className="text-xs text-muted-foreground">{r.template.label}</p></th>
+                <th scope="row" className="sticky left-0 z-10 border-t border-border bg-background px-3 py-2 text-left font-normal"><p className="font-semibold text-primary">{r.entity.name}</p><p className="text-xs text-muted-foreground">{r.template.label}</p></th>
                 {months.map((m) => {
                   const status = r.periods.find((p) => monthKey(p) === m.key)?.status ?? "A_VENIR";
                   return (

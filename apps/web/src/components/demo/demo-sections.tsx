@@ -91,7 +91,7 @@ export function HotelTable({ rows }: { rows: { id: string; hotel: string; ca: nu
       <h2 id="hotels-title" className="mb-1 text-lg font-bold text-primary">Synthèse par établissement</h2>
       <p className="mb-3 text-xs text-muted-foreground">Classement par GOP Margin sur la période. L&apos;écart compare les charges réalisées au budget.</p>
       <div className="relative overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[680px] text-sm">
           <caption className="sr-only">GOP, GOP Margin et écart au budget par établissement</caption>
           <thead className="bg-muted text-left">
             <tr>

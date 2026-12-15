@@ -1,6 +1,7 @@
+import { TEMPLATES } from "@manga/core/collection";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clientAccess, deliverables, invoices, messages } from "@/lib/mock/business";
-import { collectionAssignments, collectionClients, collectionEntities, collectionPeople, collectionPlans } from "@/lib/mock/collection";
+import { buildCollectionPeriods, collectionAssignments, collectionClients, collectionEntities, collectionPeople, collectionPlans } from "@/lib/mock/collection";
 import { pilotHotels } from "@/lib/mock/pilot";
 import { prospects } from "@/lib/mock/prospects";
 import { authenticateClient, demoAccountsOf, listClients, listDeliverables, listMessages, listNotifications } from "@/lib/services/client-space";
@@ -172,6 +173,28 @@ describe("invoice numbers (recette A3)", () => {
       if (inv.status === "en_attente" || inv.status === "emise") expect(new Date(inv.dueAt).getTime(), `${inv.id} is unpaid and overdue but not flagged late`).toBeGreaterThanOrEqual(now - 86_400_000);
       if (inv.status === "en_retard") expect(new Date(inv.dueAt).getTime()).toBeLessThan(now + 86_400_000);
     }
+  });
+});
+
+
+describe("spelling and consistency of the fixtures (recette C6)", () => {
+  const columnLabels = new Set(Object.values(TEMPLATES).flatMap((t) => t.sheets.flatMap((sheet) => sheet.columns.map((c) => c.label))));
+
+  it("quotes only column names that exist in the real templates, spelled the same way", () => {
+    const quoted = new Set(buildCollectionPeriods().flatMap((p) => p.submissions.flatMap((s) => (s.report?.errors ?? []).map((e) => e.column).filter((c): c is string => !!c))));
+    expect(quoted.size).toBeGreaterThan(0);
+    for (const column of quoted) expect(columnLabels.has(column), `« ${column} » is not a column of any template`).toBe(true);
+  });
+
+  it("contains none of the typos reported or common in this domain", () => {
+    const text = JSON.stringify({ periods: buildCollectionPeriods(), clients: collectionClients, entities: collectionEntities, people: collectionPeople });
+    for (const typo of ["Chamores", "Chambre vendues", "Chambres vendu ", "Reglement", "Resultat", "Recette hors", "Hotel "]) expect(text, typo).not.toContain(typo);
+  });
+
+  it("writes the room count words correctly in the messages of the reports", () => {
+    const messages = buildCollectionPeriods().flatMap((p) => p.submissions.flatMap((s) => (s.report?.errors ?? []).map((e) => e.message)));
+    expect(messages.some((m) => m.includes("Chambres vendues"))).toBe(true);
+    for (const m of messages) expect(m).not.toMatch(/(chamo|chamb?r?e?s? vend)/i);
   });
 });
 

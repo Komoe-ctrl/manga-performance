@@ -144,10 +144,10 @@ const OVERRIDES: Record<string, PeriodStatus> = {
 
 const REJECTION: SubmissionReport = {
   errors: [
-    { row: 7, column: "Chambres vendues", value: "4 100", message: "Ligne 7, Chambres vendues : 4 100 est supérieur aux chambres disponibles (3 600)." },
+    { row: 7, column: "Chambres vendues (nuitées)", value: "4 100", message: "Ligne 7, Chambres vendues (nuitées) : 4 100 est supérieur aux chambres disponibles (3 600)." },
     { row: 7, column: "Revenus totaux d'exploitation HT", value: "38 400 000", message: "Ligne 7, Revenus totaux : 38 400 000 est inférieur au CA chambres (41 250 000)." },
   ],
-  warnings: [{ message: "Fichier refait à la main : l'onglet _meta est absent, le fichier est contrôlé sans vérification de signature." }],
+  warnings: [{ message: "Ce fichier n'a pas été créé à partir du modèle téléchargé sur la plateforme. Il a été contrôlé, mais téléchargez de préférence le modèle officiel." }],
 };
 const REJECTION_RESTO: SubmissionReport = {
   errors: [{ row: 2, column: "CA HT (FCFA)", value: "douze millions", message: "Ligne 2, CA HT (FCFA) : « douze millions » n'est pas un montant. Saisissez un nombre entier." }],

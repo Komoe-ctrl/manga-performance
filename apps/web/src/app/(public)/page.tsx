@@ -36,7 +36,7 @@ const jsonLd = {
   areaServed: "Côte d'Ivoire",
 };
 
-const HERO_WORDS = ["Audit.", "Data Analytique.", "Contrôle de gestion."];
+const HERO_WORDS = ["Audit", "Data Analytique", "Contrôle de gestion"];
 const SECTOR_ITEMS = sectors;
 const SKILL_ITEMS = ["Business plan bancable", "Tableaux de bord KPI", "Trésorerie", "Maîtrise des coûts", "Audit", "Data"];
 

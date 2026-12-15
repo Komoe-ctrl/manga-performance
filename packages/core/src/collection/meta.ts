@@ -37,10 +37,10 @@ const issue = (severity: Issue["severity"], code: string, message: string): Issu
  */
 export function checkMeta(meta: MetaStatus, expected: Omit<TemplateMeta, "version">): Issue[] {
   if (meta.status === "absent") {
-    return [issue("warning", "META_ABSENT", "Le fichier ne provient pas du modèle de la plateforme (feuille technique absente) : il est contrôlé quand même.")];
+    return [issue("warning", "META_ABSENT", "Ce fichier n'a pas été créé à partir du modèle téléchargé sur la plateforme. Il a été contrôlé, mais téléchargez de préférence le modèle officiel.")];
   }
   if (meta.status === "invalid") {
-    return [issue("warning", "META_INVALID", "La feuille technique du fichier est illisible ou a été modifiée : le fichier est contrôlé quand même.")];
+    return [issue("warning", "META_INVALID", "Ce fichier a été modifié par rapport au modèle téléchargé sur la plateforme. Il a été contrôlé, mais téléchargez de préférence le modèle officiel.")];
   }
   const out: Issue[] = [];
   if (meta.templateId !== expected.templateId) out.push(issue("error", "META_WRONG_TEMPLATE", "Ce fichier a été généré pour un autre modèle de collecte : utilisez le modèle de cette collecte."));

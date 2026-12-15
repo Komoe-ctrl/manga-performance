@@ -15,6 +15,7 @@ import {
   type Level,
   type SiteInput,
 } from "@manga/core/kpi/sector";
+import { formatDelta, type DeltaKind } from "@/lib/utils/delta";
 import { formatFCFA } from "@/lib/utils/format";
 
 /* Données entièrement fictives (avenant n°1 : jamais de donnée réelle du client). Les KPI viennent de @manga/core/kpi. */
@@ -50,8 +51,11 @@ const fr = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
 export const pctText = (v: number | null, d = 1) => (v === null ? "—" : `${fr(v, d)} %`);
 export const numText = (v: number | null, d = 1) => (v === null ? "—" : fr(v, d));
 export const fcfaText = (v: number | null) => (v === null ? "—" : formatFCFA(Math.round(v)));
-const delta = (cur: number | null, prev: number | null, unit: string, d = 1) =>
-  cur === null || prev === null ? undefined : `${cur - prev >= 0 ? "+" : "−"}${fr(Math.abs(cur - prev), d)} ${unit} vs mois préc.`;
+/** Variation vs mois précédent : en points pour un taux, en pourcentage pour un montant (`formatDelta`, utilitaire unique). */
+const delta = (cur: number | null, prev: number | null, kind: DeltaKind) => {
+  const d = formatDelta(kind, cur, prev);
+  return d ? `${d.text} vs mois préc.` : undefined;
+};
 const last = <T,>(a: T[]) => a[a.length - 1];
 const prev = <T,>(a: T[]) => a[a.length - 2];
 const alertFor = (level: Level | null | undefined, text: string): DemoAlert[] => (level && level !== "ok" ? [{ level, text }] : []);
@@ -72,10 +76,10 @@ function restauration(): SectorView {
     id: "restauration",
     title: "Restaurant fictif « Le Banian »",
     kpis: [
-      { label: "CA HT du mois", value: fcfaText(last(inputs).caHt), delta: delta(last(inputs).caHt / 1e6, prev(inputs).caHt / 1e6, "M FCFA") },
-      { label: "Food cost", value: pctText(c.foodCostPct), delta: delta(c.foodCostPct, p.foodCostPct, "pt"), level: foodCostLevel(c.foodCostPct), hint: "Objectif ≤ 32 %" },
-      { label: "Labor cost", value: pctText(c.laborCostPct), delta: delta(c.laborCostPct, p.laborCostPct, "pt"), level: laborCostLevel(c.laborCostPct), hint: "Objectif ≤ 28 %" },
-      { label: "Marge d'exploitation", value: pctText(c.margePct), delta: delta(c.margePct, p.margePct, "pt") },
+      { label: "CA HT du mois", value: fcfaText(last(inputs).caHt), delta: delta(last(inputs).caHt, prev(inputs).caHt, "amount") },
+      { label: "Food cost", value: pctText(c.foodCostPct), delta: delta(c.foodCostPct, p.foodCostPct, "ratio"), level: foodCostLevel(c.foodCostPct), hint: "Objectif ≤ 32 %" },
+      { label: "Labor cost", value: pctText(c.laborCostPct), delta: delta(c.laborCostPct, p.laborCostPct, "ratio"), level: laborCostLevel(c.laborCostPct), hint: "Objectif ≤ 28 %" },
+      { label: "Marge d'exploitation", value: pctText(c.margePct), delta: delta(c.margePct, p.margePct, "ratio") },
     ],
     trend: { title: "Food cost et labor cost (% du CA)", unit: "pct", series: [{ key: "food", label: "Food cost", color: NAVY }, { key: "labor", label: "Labor cost", color: GOLD }], data: k.map((x, i) => ({ mois: MONTHS[i], food: x.foodCostPct === null ? null : +x.foodCostPct.toFixed(1), labor: x.laborCostPct === null ? null : +x.laborCostPct.toFixed(1) })) },
     analysis: {
@@ -112,10 +116,10 @@ function commerce(): SectorView {
     id: "commerce",
     title: "Magasin fictif « Boutique Centre »",
     kpis: [
-      { label: "CA HT du mois", value: fcfaText(last(inputs).caHt), delta: delta(last(inputs).caHt / 1e6, prev(inputs).caHt / 1e6, "M FCFA") },
-      { label: "Marge brute", value: pctText(c.margeBrutePct), delta: delta(c.margeBrutePct, p.margeBrutePct, "pt"), level: grossMarginLevel(c.margeBrutePct), hint: "Objectif ≥ 25 %" },
-      { label: "Rotation des stocks", value: numText(c.rotationStocks), delta: delta(c.rotationStocks, p.rotationStocks, "", 1), hint: "Coût des ventes / stock moyen" },
-      { label: "Marge nette", value: pctText(c.margeNettePct), delta: delta(c.margeNettePct, p.margeNettePct, "pt") },
+      { label: "CA HT du mois", value: fcfaText(last(inputs).caHt), delta: delta(last(inputs).caHt, prev(inputs).caHt, "amount") },
+      { label: "Marge brute", value: pctText(c.margeBrutePct), delta: delta(c.margeBrutePct, p.margeBrutePct, "ratio"), level: grossMarginLevel(c.margeBrutePct), hint: "Objectif ≥ 25 %" },
+      { label: "Rotation des stocks", value: numText(c.rotationStocks), delta: delta(c.rotationStocks, p.rotationStocks, "amount"), hint: "Coût des ventes / stock moyen" },
+      { label: "Marge nette", value: pctText(c.margeNettePct), delta: delta(c.margeNettePct, p.margeNettePct, "ratio") },
     ],
     trend: { title: "Marge brute et marge nette (% du CA)", unit: "pct", series: [{ key: "brute", label: "Marge brute", color: NAVY }, { key: "nette", label: "Marge nette", color: GOLD }], data: k.map((x, i) => ({ mois: MONTHS[i], brute: x.margeBrutePct === null ? null : +x.margeBrutePct.toFixed(1), nette: x.margeNettePct === null ? null : +x.margeNettePct.toFixed(1) })) },
     analysis: {
@@ -187,9 +191,9 @@ function tech(): SectorView {
     id: "tech",
     title: "Société fictive « Atlas Pay » (SaaS et paiements)",
     kpis: [
-      { label: "MRR fin de mois", value: fcfaText(last(inputs).mrrFin), delta: delta(last(inputs).mrrFin / 1e6, prev(inputs).mrrFin / 1e6, "M FCFA") },
-      { label: "Churn clients", value: pctText(c.churnClientsPct), delta: delta(c.churnClientsPct, p.churnClientsPct, "pt"), level: churnLevel(c.churnClientsPct), hint: "Objectif ≤ 5 %" },
-      { label: "LTV / CAC", value: numText(c.ltvCac), delta: delta(c.ltvCac, p.ltvCac, ""), level: ltvCacLevel(c.ltvCac), hint: "Objectif ≥ 3" },
+      { label: "MRR fin de mois", value: fcfaText(last(inputs).mrrFin), delta: delta(last(inputs).mrrFin, prev(inputs).mrrFin, "amount") },
+      { label: "Churn clients", value: pctText(c.churnClientsPct), delta: delta(c.churnClientsPct, p.churnClientsPct, "ratio"), level: churnLevel(c.churnClientsPct), hint: "Objectif ≤ 5 %" },
+      { label: "LTV / CAC", value: numText(c.ltvCac), delta: delta(c.ltvCac, p.ltvCac, "amount"), level: ltvCacLevel(c.ltvCac), hint: "Objectif ≥ 3" },
       { label: "Runway", value: c.runwayMois === null ? "—" : `${numText(c.runwayMois)} mois`, level: runwayLevel(c.runwayMois), hint: "Trésorerie / burn net" },
     ],
     trend: { title: "Churn clients (% mensuel)", unit: "pct", series: [{ key: "churn", label: "Churn clients", color: NAVY }], data: k.map((x, i) => ({ mois: MONTHS[i], churn: x.churnClientsPct === null ? null : +x.churnClientsPct.toFixed(1) })) },

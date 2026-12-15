@@ -65,7 +65,7 @@ function PilotAdminDemo() {
           </Select>
         </Field>
         <Field label="Motif du recalcul" htmlFor="pilot-note">
-          <Input id="pilot-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. nouvelle norme gel douche" className="w-64" />
+          <Input id="pilot-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tab === "kpi" ? "Ex. correction du CA chambres d'octobre" : "Ex. nouvelle norme gel douche"} className="w-64" />
         </Field>
         <Button
           type="button"
