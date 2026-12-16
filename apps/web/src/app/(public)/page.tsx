@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { BlogList } from "@/components/public/blog";
+import { LatestPosts } from "@/components/public/blog";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { Marquee, HeroVisual } from "@/components/public/motion";
-import { CountUp, Typewriter } from "@/components/public/motion-client";
-import { MoreLabel, MoreLink } from "@/components/shared/more-link";
+import { Typewriter } from "@/components/public/motion-client";
+import { MoreLabel } from "@/components/shared/more-link";
+import { KeyFigures } from "@/components/public/key-figures";
+import { TrustedBySection } from "@/components/public/references";
 import { Section } from "@/components/public/section";
 import { AboutTeaser, Formulas, ProblemChips } from "@/components/public/profile-sections";
 import { consultant, sectors } from "@/lib/content/profile";
-import { contactInfo, socialLinks, keyFigures, references, services, testimonials } from "@/lib/content/site";
+import { contactInfo, socialLinks, services } from "@/lib/content/site";
 
 export const metadata: Metadata = {
   title: "Audit, Data et Contrôle de Gestion à Abidjan",
@@ -34,7 +36,7 @@ const jsonLd = {
   areaServed: "Côte d'Ivoire",
 };
 
-const HERO_WORDS = ["Audit.", "Data Analytique.", "Contrôle de gestion."];
+const HERO_WORDS = ["Audit", "Data Analytique", "Contrôle de gestion"];
 const SECTOR_ITEMS = sectors;
 const SKILL_ITEMS = ["Business plan bancable", "Tableaux de bord KPI", "Trésorerie", "Maîtrise des coûts", "Audit", "Data"];
 
@@ -100,40 +102,11 @@ export default function HomePage() {
 
       <Formulas />
 
-      <Section tone="muted">
-        <dl className="reveal grid grid-cols-2 gap-6 text-center md:grid-cols-4">
-          {keyFigures.map((f) => (
-            <div key={f.label}>
-              <dd className="text-4xl font-extrabold text-primary md:text-5xl"><CountUp value={f.value} /></dd>
-              <dt className="mt-1 text-sm text-muted-foreground">{f.label}</dt>
-            </div>
-          ))}
-        </dl>
-      </Section>
+      <KeyFigures />
 
-      <Section title="Références et témoignages">
-        <div className="reveal grid gap-4 md:grid-cols-3">
-          {references.slice(0, 2).map((r) => (
-            <div key={r.sector} className="card-lift rounded-lg border border-border p-4">
-              <p className="text-xs font-medium text-warning">{r.sector}</p>
-              <p className="mt-2 text-sm text-muted-foreground">{r.result}</p>
-            </div>
-          ))}
-          {testimonials.slice(0, 1).map((t) => (
-            <blockquote key={t.author} className="card-lift rounded-lg bg-muted p-4 text-sm">
-              <p>{t.quote}</p>
-              <footer className="mt-2 text-xs text-muted-foreground">— {t.author}</footer>
-            </blockquote>
-          ))}
-        </div>
-        <MoreLink href="/references" className="mt-5">Toutes les références</MoreLink>
-      </Section>
+      <TrustedBySection />
 
-      <Section title="Derniers articles" tone="muted">
-        <div className="reveal">
-          <BlogList limit={3} />
-        </div>
-      </Section>
+      <LatestPosts />
 
       <Section title="Restez informé" intro="Recevez nos conseils de pilotage et de gestion, sans spam.">
         <div className="reveal">

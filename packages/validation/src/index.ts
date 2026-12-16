@@ -96,6 +96,21 @@ export const addFollowUpSchema = z.object({
   rule: z.enum(followUpRules).default("manuel"),
 });
 
+const faqItemSchema = z.object({ question: text(200), answer: text(1000) });
+const servicePageSchema = z.object({
+  caseStudy: z.object({ client: text(120), summary: text(1000) }),
+  faq: z.array(faqItemSchema).max(6),
+});
+
+/** Contenu public édité dans l'admin : un champ vide = non fourni = non affiché sur le site. */
+export const publicPagesSchema = z.object({
+  legalForm: text(300),
+  publicationDirector: text(200),
+  host: text(300),
+  privacyText: text(5000),
+  services: z.record(z.string().max(60), servicePageSchema).refine((value) => Object.keys(value).length <= 12, "Trop de pages."),
+});
+
 export const settingsSchema = z.object({
   cabinetName: text(120).min(1),
   address: text(300),
@@ -108,6 +123,9 @@ export const settingsSchema = z.object({
   bankDetails: text(2000),
   whatsappNumber: text(40),
   whatsappMessage: text(500),
+  /** Chiffres clés de l'accueil (par ex. « 10+ ») : un champ vide masque le chiffre. */
+  keyFigures: z.object({ experience: text(30), missions: text(30), sectors: text(30) }),
+  publicPages: publicPagesSchema,
 });
 
 export type CreateProspectInput = z.input<typeof createProspectSchema>;
@@ -324,3 +342,43 @@ export const scrapeFinishSchema = z.strictObject({
 });
 
 export type ScrapeResultItem = z.output<typeof scrapeResultItemSchema>;
+
+// ---------------------------------------------------------------------------
+// Références clients et témoignages (site public)
+// ---------------------------------------------------------------------------
+
+/** Only web addresses: never `javascript:` or `data:` in a link shown to the public. */
+const isWebUrl = (value: string) => /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(value);
+
+export const referenceInputSchema = z.object({
+  name: text(120).min(1),
+  sector: text(80).min(1),
+  description: text(500).min(1),
+  /** Key of a logo uploaded under `public/references/`. */
+  logoKey: z.string().max(300).nullish(),
+  /** Optional: an empty field means no link. */
+  url: z
+    .string()
+    .trim()
+    .max(300)
+    .nullish()
+    .refine((value) => !value || isWebUrl(value), "Adresse web invalide (https://…).")
+    .transform((value) => value || null),
+  displayOrder: z.number().int().min(0).max(9999).default(0),
+  published: z.boolean(),
+  /** The client agrees to be named: required to publish. */
+  clientAuthorization: z.boolean(),
+});
+
+export const testimonialInputSchema = z.object({
+  quote: text(800).min(1),
+  author: text(120).min(1),
+  authorRole: text(120).min(1),
+  referenceId: id,
+  published: z.boolean(),
+  /** The author's written permission: required to publish. */
+  writtenAuthorization: z.boolean(),
+});
+
+export type ReferenceInput = z.input<typeof referenceInputSchema>;
+export type TestimonialInput = z.input<typeof testimonialInputSchema>;

@@ -6,6 +6,7 @@ import { USE_DB } from "@/lib/services/data-source";
 import { resolveClientSession } from "@/lib/services/auth";
 import { isClientRole } from "@manga/core/roles";
 import { authClient, fetchCurrentUser } from "./auth-client";
+import { DEMO_SESSION_COOKIE } from "./gate";
 
 interface SessionContextValue {
   session: Session;
@@ -16,6 +17,14 @@ interface SessionContextValue {
 }
 
 const KEY = "mp-session";
+
+/**
+ * Démo : le serveur ne connaît pas le sessionStorage ; un cookie de session (sans durée : il disparaît à la fermeture du
+ * navigateur) lui dit si l'on est connecté, pour rediriger `/admin` et `/espace-client` avant tout rendu.
+ */
+function setDemoCookie(role: "consultant" | "client" | null) {
+  document.cookie = role ? `${DEMO_SESSION_COOKIE}=${role}; path=/; SameSite=Lax` : `${DEMO_SESSION_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+}
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 /**
@@ -50,8 +59,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const raw = sessionStorage.getItem(KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setSession(JSON.parse(raw) as Session);
+      if (raw) {
+        const restored = JSON.parse(raw) as Session;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSession(restored);
+        setDemoCookie(restored?.role ?? null);
+      }
     } catch {
       /* stockage indisponible : session vide */
     }
@@ -60,12 +73,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback((s: NonNullable<Session>) => {
     setSession(s);
-    if (!USE_DB) sessionStorage.setItem(KEY, JSON.stringify(s));
+    if (!USE_DB) {
+      sessionStorage.setItem(KEY, JSON.stringify(s));
+      setDemoCookie(s.role);
+    }
   }, []);
   const signOut = useCallback(() => {
     setSession(null);
     if (USE_DB) void authClient.signOut();
-    else sessionStorage.removeItem(KEY);
+    else {
+      sessionStorage.removeItem(KEY);
+      setDemoCookie(null);
+    }
   }, []);
 
   const value = useMemo(

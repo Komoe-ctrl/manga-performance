@@ -41,34 +41,34 @@ export function inspectXlsxArchive(buffer: Uint8Array): ArchiveCheck {
       break;
     }
   }
-  if (eocd === -1) return fail("NOT_A_ZIP", "Le fichier est endommagé ou incomplet : l'archive Excel est illisible.");
+  if (eocd === -1) return fail("NOT_A_ZIP", "Le fichier est endommagé ou incomplet : il est illisible. Réenregistrez-le depuis Excel au format .xlsx puis redéposez-le.");
 
   const count = b.readUInt16LE(eocd + 10);
   const directoryOffset = b.readUInt32LE(eocd + 16);
-  if (count === 0xffff || directoryOffset === ZIP64_MARK) return fail("TOO_LARGE", "L'archive est trop volumineuse pour être contrôlée.");
-  if (count > MAX_ARCHIVE_ENTRIES) return fail("SUSPICIOUS", "L'archive contient un nombre anormal de fichiers internes.");
+  if (count === 0xffff || directoryOffset === ZIP64_MARK) return fail("TOO_LARGE", "Le fichier est trop volumineux pour être contrôlé.");
+  if (count > MAX_ARCHIVE_ENTRIES) return fail("SUSPICIOUS", "Le fichier a une structure anormale : il est refusé par sécurité.");
 
   const entries: { method: number; compressed: number; localOffset: number }[] = [];
-  const tooLarge = () => fail("TOO_LARGE", `Le contenu du fichier dépasse ${MAX_UNCOMPRESSED_BYTES / 1024 / 1024} Mo une fois décompressé : il est refusé.`);
+  const tooLarge = () => fail("TOO_LARGE", `Le contenu du fichier dépasse ${MAX_UNCOMPRESSED_BYTES / 1024 / 1024} Mo une fois ouvert : il est refusé.`);
   let offset = directoryOffset;
   let total = 0;
   for (let i = 0; i < count; i++) {
-    if (offset + 46 > b.length || b.readUInt32LE(offset) !== CENTRAL) return fail("NOT_A_ZIP", "Le fichier est endommagé : l'annuaire de l'archive est illisible.");
+    if (offset + 46 > b.length || b.readUInt32LE(offset) !== CENTRAL) return fail("NOT_A_ZIP", "Le fichier est endommagé : il ne peut pas être lu. Réenregistrez-le depuis Excel au format .xlsx puis redéposez-le.");
     const compressed = b.readUInt32LE(offset + 20);
     const uncompressed = b.readUInt32LE(offset + 24);
     const nameLength = b.readUInt16LE(offset + 28);
     const extraLength = b.readUInt16LE(offset + 30);
     const commentLength = b.readUInt16LE(offset + 32);
-    if (offset + 46 + nameLength > b.length) return fail("NOT_A_ZIP", "Le fichier est endommagé : l'annuaire de l'archive est illisible.");
+    if (offset + 46 + nameLength > b.length) return fail("NOT_A_ZIP", "Le fichier est endommagé : il ne peut pas être lu. Réenregistrez-le depuis Excel au format .xlsx puis redéposez-le.");
     const name = b.toString("utf8", offset + 46, offset + 46 + nameLength);
 
-    if (name.startsWith("/") || name.includes("..") || name.includes("\\")) return fail("SUSPICIOUS", "L'archive contient un chemin interne non autorisé.");
+    if (name.startsWith("/") || name.includes("..") || name.includes("\\")) return fail("SUSPICIOUS", "Le fichier contient un élément non autorisé : il est refusé par sécurité.");
     if (/(^|\/)vbaProject\.bin$/i.test(name) || /^xl\/macrosheets\//i.test(name)) {
       return fail("MACRO", "Les classeurs avec macros (.xlsm) sont refusés : enregistrez le fichier au format .xlsx (sans macros).");
     }
-    if (compressed === ZIP64_MARK || uncompressed === ZIP64_MARK) return fail("TOO_LARGE", "L'archive est trop volumineuse pour être contrôlée.");
+    if (compressed === ZIP64_MARK || uncompressed === ZIP64_MARK) return fail("TOO_LARGE", "Le fichier est trop volumineux pour être contrôlé.");
     if (uncompressed > RATIO_FLOOR_BYTES && uncompressed / Math.max(1, compressed) > MAX_COMPRESSION_RATIO) {
-      return fail("SUSPICIOUS", "L'archive a un taux de compression anormal : le fichier est refusé par sécurité.");
+      return fail("SUSPICIOUS", "Le fichier a une structure anormale : il est refusé par sécurité.");
     }
     total += uncompressed;
     if (total > MAX_UNCOMPRESSED_BYTES) return tooLarge();
@@ -80,7 +80,7 @@ export function inspectXlsxArchive(buffer: Uint8Array): ArchiveCheck {
   let budget = MAX_UNCOMPRESSED_BYTES;
   let actual = 0;
   for (const entry of entries) {
-    if (entry.localOffset + 30 > b.length || b.readUInt32LE(entry.localOffset) !== 0x04034b50) return fail("NOT_A_ZIP", "Le fichier est endommagé : une entrée de l'archive est illisible.");
+    if (entry.localOffset + 30 > b.length || b.readUInt32LE(entry.localOffset) !== 0x04034b50) return fail("NOT_A_ZIP", "Le fichier est endommagé : il ne peut pas être lu. Réenregistrez-le depuis Excel au format .xlsx puis redéposez-le.");
     const start = entry.localOffset + 30 + b.readUInt16LE(entry.localOffset + 26) + b.readUInt16LE(entry.localOffset + 28);
     const data = b.subarray(start, start + entry.compressed);
     let size: number;
@@ -91,9 +91,9 @@ export function inspectXlsxArchive(buffer: Uint8Array): ArchiveCheck {
         size = inflateRawSync(data, { maxOutputLength: budget + 1 }).length;
       } catch (error) {
         if ((error as { code?: string }).code === "ERR_BUFFER_TOO_LARGE") return tooLarge();
-        return fail("NOT_A_ZIP", "Le fichier est endommagé : une entrée de l'archive ne peut pas être décompressée.");
+        return fail("NOT_A_ZIP", "Le fichier est endommagé : il ne peut pas être lu. Réenregistrez-le depuis Excel au format .xlsx puis redéposez-le.");
       }
-    } else return fail("SUSPICIOUS", "L'archive utilise une méthode de compression non prise en charge.");
+    } else return fail("SUSPICIOUS", "Le fichier utilise un format interne non pris en charge : réenregistrez-le depuis Excel au format .xlsx.");
     actual += size;
     budget -= size;
     if (budget < 0) return tooLarge();

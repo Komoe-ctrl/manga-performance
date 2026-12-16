@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { PilotResults } from "@/lib/services/pilot";
 import { Field, Select } from "@/components/ui/field";
+import { cn } from "@/lib/utils/cn";
 import { CHART_COLORS, CoverageBadge, fcfa, num, pct, signed } from "./format";
 
 const ALL = "all";
@@ -12,8 +13,9 @@ const ALL = "all";
  * Écarts CPRO / CPRA (avenant §10) : hôtels × produits pour un mois, total des écarts valorisés, couverture
  * et écarts valorisés en graphiques, évolution sur 6 mois. Lecture seule côté client.
  */
-export function EcartsView({ data }: { data: PilotResults }) {
-  const [hotel, setHotel] = useState(ALL);
+export function EcartsView({ data, fixedHotel }: { data: PilotResults; /** Filtre d'hôtel imposé par la page (la démo publique) : le sélecteur local disparaît. */ fixedHotel?: string }) {
+  const [pickedHotel, setHotel] = useState(ALL);
+  const hotel = fixedHotel ?? pickedHotel;
   const [month, setMonth] = useState(data.months.at(-1)?.key ?? "");
 
   const hotels = data.hotels.filter((h) => hotel === ALL || h.id === hotel);
@@ -44,12 +46,14 @@ export function EcartsView({ data }: { data: PilotResults }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Hôtel" htmlFor="ecart-hotel">
-          <Select id="ecart-hotel" value={hotel} onChange={(e) => setHotel(e.target.value)}>
-            <option value={ALL}>Tous les hôtels</option>
-            {data.hotels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-          </Select>
-        </Field>
+        {fixedHotel === undefined && (
+          <Field label="Hôtel" htmlFor="ecart-hotel">
+            <Select id="ecart-hotel" value={hotel} onChange={(e) => setHotel(e.target.value)}>
+              <option value={ALL}>Tous les hôtels</option>
+              {data.hotels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </Select>
+          </Field>
+        )}
         <Field label="Mois" htmlFor="ecart-month">
           <Select id="ecart-month" value={month} onChange={(e) => setMonth(e.target.value)}>
             {data.months.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
@@ -76,35 +80,43 @@ export function EcartsView({ data }: { data: PilotResults }) {
               <th scope="col" className="px-3 py-2">Statut</th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((r) => {
-              const name = data.hotels.find((h) => h.id === r.hotelId)!.name;
-              return r.ecarts.map((e, i) => (
-                <tr key={`${r.hotelId}-${e.productCode}`} className={i === 0 ? "border-t-2 border-border" : "border-t border-border"}>
-                  <th scope="row" className="px-3 py-1.5 text-left font-semibold text-primary">{i === 0 ? name : <span className="sr-only">{name}</span>}</th>
-                  <td className="px-3 py-1.5">{e.productLabel}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{num(e.cpra, 1)} {e.referenceUnit === "ml" ? "ml" : "u."}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{e.cpro === null ? "—" : `${num(e.cpro, 1)} ${e.referenceUnit === "ml" ? "ml" : "u."}`}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{signed(e.ecartVolume, 1)}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{pct(e.couverturePct)}</td>
-                  <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{e.ecartValorise === null ? "—" : `${signed(e.ecartValorise)} FCFA`}</td>
-                  <td className="px-3 py-1.5">
-                    <CoverageBadge status={e.status} />
-                    {e.missingConversion && <p className="mt-0.5 text-xs text-muted-foreground">Facteur manquant pour « {e.missingConversion} »</p>}
-                  </td>
+          {rows.map((r) => {
+            const name = data.hotels.find((h) => h.id === r.hotelId)!.name;
+            return (
+              <tbody key={r.hotelId}>
+                {r.ecarts.map((e, i) => (
+                  <tr key={`${r.hotelId}-${e.productCode}`} className={i === 0 ? "border-t-2 border-border" : "border-t border-border"}>
+                    <th scope="row" className="px-3 py-1.5 text-left font-semibold text-primary">{i === 0 ? name : <span className="sr-only">{name}</span>}</th>
+                    <td className="px-3 py-1.5">{e.productLabel}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{num(e.cpra, 1)} {e.referenceUnit === "ml" ? "ml" : "u."}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{e.cpro === null ? "—" : `${num(e.cpro, 1)} ${e.referenceUnit === "ml" ? "ml" : "u."}`}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{signed(e.ecartVolume, 1)}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{pct(e.couverturePct)}</td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{e.ecartValorise === null ? "—" : `${signed(e.ecartValorise)} FCFA`}</td>
+                    <td className="px-3 py-1.5">
+                      <CoverageBadge status={e.status} />
+                      {e.missingConversion && <p className="mt-0.5 text-xs text-muted-foreground">Facteur manquant pour « {e.missingConversion} »</p>}
+                    </td>
+                  </tr>
+                ))}
+                {/* The total sits right under the hotel it adds up. */}
+                <tr className="border-t border-border bg-muted/30 text-xs font-semibold">
+                  <th scope="row" colSpan={6} className="px-3 py-1.5 text-right">Total {name}</th>
+                  <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{signed(r.totalEcartValorise)} FCFA</td>
+                  <td />
                 </tr>
-              ));
-            })}
-          </tbody>
-          <tfoot>
-            {rows.map((r) => (
-              <tr key={r.hotelId} className="border-t border-border bg-muted/30 text-xs font-semibold">
-                <th scope="row" colSpan={6} className="px-3 py-1.5 text-right">Total {data.hotels.find((h) => h.id === r.hotelId)!.name}</th>
-                <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{signed(r.totalEcartValorise)} FCFA</td>
+              </tbody>
+            );
+          })}
+          {rows.length > 0 && (
+            <tfoot>
+              <tr className="border-t-2 border-primary/40 bg-muted/50 text-sm font-bold">
+                <th scope="row" colSpan={6} className="px-3 py-2 text-right">Total général{rows.length > 1 ? ` (${rows.length} hôtels)` : ""}</th>
+                <td className={cn("whitespace-nowrap px-3 py-2 text-right tabular-nums", groupTotal > 0 ? "text-danger" : "text-success")}>{signed(groupTotal)} FCFA</td>
                 <td />
               </tr>
-            ))}
-          </tfoot>
+            </tfoot>
+          )}
         </table>
       </div>
 
