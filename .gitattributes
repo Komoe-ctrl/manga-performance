@@ -1,0 +1,6 @@
+# Scripts and configuration run on Linux (containers, the VPS): always LF, even when exported from Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.yml text eol=lf
