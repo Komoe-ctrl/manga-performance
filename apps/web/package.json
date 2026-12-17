@@ -19,6 +19,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^6.0.1",
+    "@manga/core": "workspace:*",
     "@manga/db": "workspace:*",
     "@manga/emails": "workspace:*",
     "@manga/validation": "workspace:*",
@@ -50,7 +51,6 @@
   },
   "devDependencies": {
     "@better-auth/utils": "^0.5.1",
-    "@manga/core": "workspace:*",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
