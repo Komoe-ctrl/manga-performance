@@ -23,7 +23,7 @@ export function Marquee({ items, reverse = false, className }: { items: string[]
   );
 }
 
-/** Visuel du hero : carte « photo » entourée de cartes KPI flottantes et d'une courbe qui se dessine. */
+/** Visuel du hero : la photo du consultant et une courbe décorative qui se dessine (aucun chiffre fictif). */
 export function HeroVisual() {
   return (
     <div className="relative mx-auto w-full max-w-md">
@@ -42,18 +42,6 @@ export function HeroVisual() {
         <svg viewBox="0 0 300 120" className="absolute inset-x-0 bottom-0 h-1/3 w-full" aria-hidden="true">
           <path d="M0 100 C 40 90, 60 60, 100 70 S 170 30, 210 40 S 270 10, 300 15" fill="none" stroke="#F5B700" strokeWidth="3" strokeLinecap="round" className="draw" />
         </svg>
-      </div>
-      <div className="float absolute left-2 top-8 rounded-xl bg-white px-4 py-3 text-primary shadow-xl sm:-left-10" aria-hidden="true">
-        <p className="text-xs text-muted-foreground">Marge brute</p>
-        <p className="text-lg font-bold">25,9 % <span className="text-xs font-medium text-success">▲ 0,7 pt</span></p>
-      </div>
-      <div className="float-slow absolute right-2 top-1/2 rounded-xl bg-accent px-4 py-3 text-accent-foreground shadow-xl sm:-right-8" aria-hidden="true">
-        <p className="text-xs">Point mort</p>
-        <p className="text-lg font-bold">Atteint le 27 sept.</p>
-      </div>
-      <div className="float absolute -bottom-5 left-8 rounded-xl bg-white px-4 py-3 text-primary shadow-xl" aria-hidden="true" style={{ animationDelay: "1.2s" }}>
-        <p className="text-xs text-muted-foreground">Trésorerie à 90 jours</p>
-        <p className="text-lg font-bold text-success">Sous contrôle ✓</p>
       </div>
     </div>
   );
