@@ -2,7 +2,7 @@
 // Run with `pnpm storage:setup` (reads the repository .env). Safe to repeat.
 import { resolve } from "node:path";
 import { S3Client } from "@aws-sdk/client-s3";
-import { applyPublicBlogPolicy } from "../src/server/storage/public-policy";
+import { applyPublicBlogPolicy } from "../src/server/storage/public-policy.ts";
 
 try {
   process.loadEnvFile(resolve(import.meta.dirname, "../../../.env"));
