@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { isClientRole, isSessionTooOld, type AppRole, type ClientRole } from "@manga/core";
+import { REQUIRE_ADMIN_TWO_FACTOR } from "@/lib/auth/two-factor-policy";
 import { getPrisma } from "../db";
 import { getAuth } from "./instance";
 
@@ -72,7 +73,7 @@ export async function requireAdmin(
   if (isSessionTooOld("ADMIN", session.sessionCreatedAt, new Date())) {
     throw new AuthorizationError("SESSION_EXPIRED");
   }
-  if (!session.twoFactorEnabled && !options.allowWithoutTwoFactor) {
+  if (REQUIRE_ADMIN_TWO_FACTOR && !session.twoFactorEnabled && !options.allowWithoutTwoFactor) {
     throw new AuthorizationError("TWO_FACTOR_REQUIRED");
   }
   return { ...session, role: "ADMIN" };

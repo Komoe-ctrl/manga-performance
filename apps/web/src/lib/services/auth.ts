@@ -1,4 +1,5 @@
 import { authClient, fetchCurrentUser } from "@/lib/auth/auth-client";
+import { REQUIRE_ADMIN_TWO_FACTOR } from "@/lib/auth/two-factor-policy";
 import * as accountActions from "@/server/actions/auth";
 import { getMyCompanyAction } from "@/server/actions/client-space";
 import { USE_DB } from "./data-source";
@@ -30,7 +31,7 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
     await authClient.signOut();
     return { status: "error", message: "Cet espace est réservé au consultant." };
   }
-  return user.twoFactorEnabled ? { status: "ok" } : { status: "enroll" };
+  return user.twoFactorEnabled || !REQUIRE_ADMIN_TWO_FACTOR ? { status: "ok" } : { status: "enroll" };
 }
 
 /** Second step of the sign-in: the 6-digit authenticator code. */

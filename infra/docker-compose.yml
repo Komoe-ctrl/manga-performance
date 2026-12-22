@@ -53,6 +53,7 @@ services:
       dockerfile: infra/docker/app.Dockerfile
       args:
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}
     image: manga-app
     restart: unless-stopped
     environment: *app-env

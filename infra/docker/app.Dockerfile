@@ -23,8 +23,11 @@ RUN --mount=type=cache,target=/home/node/.pnpm-store,uid=1000,gid=1000 pnpm inst
 # bundle. The database URL is a placeholder that never reaches the runtime environment.
 ARG DATA_SOURCE=db
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+# "false" makes the consultant's two-factor authentication optional (mandatory by default).
+ARG REQUIRE_ADMIN_2FA=true
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm db:generate \
     && DATA_SOURCE=${DATA_SOURCE} \
+       REQUIRE_ADMIN_2FA=${REQUIRE_ADMIN_2FA} \
        NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY} \
        DATABASE_URL=postgresql://build:build@localhost:5432/build \
        pnpm build

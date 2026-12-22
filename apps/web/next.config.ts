@@ -57,7 +57,11 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   // `DATA_SOURCE=mock|db`, readable by client components (see lib/services/data-source.ts).
-  env: { NEXT_PUBLIC_DATA_SOURCE: process.env.DATA_SOURCE === "db" ? "db" : "mock" },
+  env: {
+    NEXT_PUBLIC_DATA_SOURCE: process.env.DATA_SOURCE === "db" ? "db" : "mock",
+    // Double authentification obligatoire pour le consultant, sauf `REQUIRE_ADMIN_2FA=false` (voir lib/auth/two-factor-policy.ts).
+    NEXT_PUBLIC_REQUIRE_ADMIN_2FA: process.env.REQUIRE_ADMIN_2FA === "false" ? "false" : "true",
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
