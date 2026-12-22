@@ -54,7 +54,6 @@ export const services: ServiceContent[] = [
     approach: ["Choix des indicateurs avec la direction", "Consolidation des sources de données", "Mise en forme et formation à l'usage"],
     deliverables: ["Tableau de bord interactif", "Dictionnaire des indicateurs", "Guide d'utilisation"],
     seoDescription: "Tableaux de bord KPI sur mesure : indicateurs choisis avec la direction, données consolidées, dictionnaire des indicateurs et formation à l'usage.",
-    demo: { label: "Voir un exemple de tableau de bord dans la démo", href: "/demo" },
   },
   {
     slug: "tresorerie",
@@ -75,7 +74,6 @@ export const services: ServiceContent[] = [
     approach: ["Cartographie des coûts et calcul du coût de revient", "Suivi budgétaire : mesure des écarts prévu / réalisé", "Plan de réduction priorisé"],
     deliverables: ["Rapport d'analyse des écarts", "Tableau de suivi budgétaire", "Plan d'actions chiffré"],
     seoDescription: "Maîtrise des coûts : cartographie, coût de revient, suivi budgétaire (budget contre réalisé) et plan de réduction priorisé et chiffré.",
-    demo: { label: "Voir le suivi budget contre réalisé dans la démo", href: "/demo" },
   },
 ];
 

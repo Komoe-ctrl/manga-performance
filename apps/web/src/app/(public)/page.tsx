@@ -61,12 +61,6 @@ export default function HomePage() {
               <Link href="/contact" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine pulse-ring" })}>
                 Prendre rendez-vous
               </Link>
-              <Link
-                href="/demo"
-                className={buttonVariants({ variant: "outlineLight", size: "lg" })}
-              >
-                Voir une démo
-              </Link>
             </div>
           </div>
           <div className="rise" style={{ "--i": 2 } as React.CSSProperties}>

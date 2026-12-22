@@ -5,7 +5,7 @@ import { publishedPosts } from "@/lib/services";
 
 // TODO: domaine réel à fournir par le client
 const BASE = "https://www.manga-performance.example";
-const PATHS = ["", "/a-propos", "/services", "/references", "/blog", "/demo", "/contact"];
+const PATHS = ["", "/a-propos", "/services", "/references", "/blog", "/contact"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Built on request, not at build time: it lists published articles, which live in the database.

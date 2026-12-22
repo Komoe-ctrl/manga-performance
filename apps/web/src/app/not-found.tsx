@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, LineChart, Mail, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, Mail, UserRound, Wrench } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
 const SUGGESTIONS = [
   { href: "/services", label: "Nos services", hint: "Business plan, tableaux de bord, trésorerie", icon: Wrench },
-  { href: "/demo", label: "La démo", hint: "Un tableau de bord d'exemple à explorer", icon: LineChart },
+  { href: "/a-propos", label: "Le cabinet", hint: "Parcours et méthode du consultant", icon: UserRound },
   { href: "/blog", label: "Le blog", hint: "Conseils de pilotage et de gestion", icon: BookOpen },
   { href: "/contact", label: "Nous écrire", hint: "Réponse sous 24 h ouvrées", icon: Mail },
 ];
