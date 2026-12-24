@@ -178,7 +178,7 @@ export function ArticleView({ slug }: { slug: string }) {
       <div className="mt-10 rounded-xl bg-primary p-6 text-primary-foreground">
         <p className="font-semibold">Un point à éclaircir sur votre propre situation ?</p>
         <p className="mt-1 text-sm text-slate-200">Échangeons 30 minutes, sans engagement.</p>
-        <Link href="/contact" className="mt-4 inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-all hover:-translate-y-0.5">
+        <Link href="/contact" data-analytics="appointment" className="mt-4 inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-all hover:-translate-y-0.5">
           Prendre rendez-vous
         </Link>
       </div>

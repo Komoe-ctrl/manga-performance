@@ -16,7 +16,7 @@ const SOURCE_LABELS: Record<LeadSource, string> = {
 export interface LeadDeps {
   crm: Pick<CrmService, "ingestLead">;
   notifier: ConsultantNotifier;
-  env: { TURNSTILE_SECRET_KEY: string; ADMIN_NOTIFICATION_EMAIL: string; APP_URL: string };
+  env: { TURNSTILE_SECRET_KEY: string; ADMIN_NOTIFICATION_EMAIL: string; SITE_URL: string };
   /** Injected in tests. */
   verifyHuman?: typeof verifyTurnstile;
   rateLimit?: typeof consume;
@@ -81,7 +81,7 @@ async function notifyConsultant(
       sourceLabel,
       companyName: lead.companyName,
       contactName: lead.contactName,
-      appUrl: deps.env.APP_URL,
+      appUrl: deps.env.SITE_URL,
     });
   } catch (error) {
     logger.error({ errorName: error instanceof Error ? error.name : "unknown" }, "lead notification failed");

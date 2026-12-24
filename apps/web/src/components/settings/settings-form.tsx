@@ -45,6 +45,7 @@ function Form({ initial }: { initial: Settings }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
   const dirty = JSON.stringify(s) !== JSON.stringify(saved);
 
+  const setIdentity = (key: keyof Settings["publicIdentity"], value: string) => set("publicIdentity", { ...s.publicIdentity, [key]: value });
   const page = (slug: string) => s.publicPages.services[slug] ?? { caseStudy: { client: "", summary: "" }, faq: [] };
   const setPublic = (patch: Partial<Settings["publicPages"]>) => set("publicPages", { ...s.publicPages, ...patch });
   const setService = (slug: string, next: Settings["publicPages"]["services"][string]) => setPublic({ services: { ...s.publicPages.services, [slug]: next } });
@@ -88,13 +89,25 @@ function Form({ initial }: { initial: Settings }) {
       </nav>
 
       <div className="max-w-3xl space-y-6">
-        <Section id="profil" title="Profil du cabinet" description="Ces informations figurent sur vos factures et dans vos emails." icon={Building2}>
+        <Section id="profil" title="Profil du cabinet" description="Ces informations figurent sur vos factures, dans vos emails et dans la fiche transmise aux moteurs de recherche." icon={Building2}>
           <Field label="Nom" htmlFor="st-name"><Input id="st-name" value={s.cabinetName} onChange={(e) => set("cabinetName", e.target.value)} /></Field>
           <Field label="Adresse" htmlFor="st-address"><Input id="st-address" value={s.address} onChange={(e) => set("address", e.target.value)} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Téléphone" htmlFor="st-phone"><Input id="st-phone" type="tel" value={s.phone} onChange={(e) => set("phone", e.target.value)} /></Field>
             <Field label="Email" htmlFor="st-email"><Input id="st-email" type="email" value={s.email} onChange={(e) => set("email", e.target.value)} /></Field>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Nom du consultant" htmlFor="st-owner"><Input id="st-owner" value={s.publicIdentity.ownerName} onChange={(e) => setIdentity("ownerName", e.target.value)} /></Field>
+            <Field label="Fonction du consultant" htmlFor="st-owner-title"><Input id="st-owner-title" value={s.publicIdentity.ownerTitle} onChange={(e) => setIdentity("ownerTitle", e.target.value)} /></Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([["facebook", "Facebook"], ["instagram", "Instagram"], ["linkedin", "LinkedIn"]] as const).map(([key, label]) => (
+              <Field key={key} label={label} htmlFor={`st-${key}`}>
+                <Input id={`st-${key}`} type="url" pattern="https://.*" title="Une adresse complète, qui commence par https://" placeholder="https://" value={s.publicIdentity[key]} onChange={(e) => setIdentity(key, e.target.value.trim())} />
+              </Field>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">Ces informations sont aussi transmises aux moteurs de recherche. Un champ vide n&apos;est pas publié.</p>
           <div>
             <p className="text-sm font-medium">Logo</p>
             {/* Téléversement simulé : seul le nom du fichier est conservé */}

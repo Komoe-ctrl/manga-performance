@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ArticleView } from "@/components/public/blog";
+import { ArticleBreadcrumb } from "@/components/public/structured-data";
 import { Section } from "@/components/public/section";
+import { buildMetadata } from "@/lib/seo/pages";
 import { USE_DB, getBlogPost, publishedPosts } from "@/lib/services";
 
 /** With a real database, a build must not need it: articles are rendered on first visit instead. */
@@ -21,18 +23,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  if (skipDataAtBuild()) return {};
-  const post = await getBlogPost(slug).catch(() => null);
-  if (!post) return {};
+  if (skipDataAtBuild()) return { robots: { index: false } };
+  // A failed read says nothing about the article: only a real "not found" may be kept out of the index.
+  const post = await getBlogPost(slug).catch(() => undefined);
+  if (post === undefined) return {};
+  if (post === null) return { title: "Article introuvable", robots: { index: false } };
   const title = post.seo.metaTitle ?? post.title;
   const description = post.seo.metaDescription ?? post.excerpt;
-  return { title, description, openGraph: { title, description, type: "article", locale: "fr_FR" } };
+  return buildMetadata({ path: `/blog/${post.slug}`, title, description, type: "article", image: post.coverImage, publishedTime: post.publishedAt });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return (
     <Section>
+      <ArticleBreadcrumb slug={slug} />
       <div className="mx-auto max-w-3xl">
         <ArticleView slug={slug} />
       </div>

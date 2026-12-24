@@ -32,7 +32,7 @@ interface Checked {
 /** Immediate email to the depositor with the first errors, and an alert to the consultant from the 3rd rejection. */
 async function notifyRejection(deps: ParseDeps, submission: Checked, errors: { message: string }[]): Promise<void> {
   const { prisma, queue, env } = deps;
-  const base = env.APP_URL.replace(/\/$/, "");
+  const base = env.SITE_URL.replace(/\/$/, "");
   const entity = submission.period.plan.entity;
   const periodLabel = periodLabelOf(submission.period.periodStart, submission.period.periodEnd);
 

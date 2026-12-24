@@ -3,6 +3,11 @@
 	email {$ACME_EMAIL}
 }
 
+# One address only: https, without www. A single 301, path and query kept (docs/seo.md).
+http://{$APP_DOMAIN}, http://www.{$APP_DOMAIN}, https://www.{$APP_DOMAIN} {
+	redir https://{$APP_DOMAIN}{uri} 301
+}
+
 {$APP_DOMAIN} {
 	encode zstd gzip
 

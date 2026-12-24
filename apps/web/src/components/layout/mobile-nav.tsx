@@ -45,7 +45,7 @@ export function PublicNav() {
         <Link href="/espace-client" className={buttonVariants({ variant: "outline", size: "md", className: "ml-2 hidden shrink-0 whitespace-nowrap lg:inline-flex" })}>
           <UserRound className="h-4 w-4" aria-hidden /> Espace client
         </Link>
-        <Link href="/contact" className={buttonVariants({ variant: "accent", size: "md", className: "btn-shine ml-1 hidden shrink-0 whitespace-nowrap xl:inline-flex" })}>
+        <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "md", className: "btn-shine ml-1 hidden shrink-0 whitespace-nowrap xl:inline-flex" })}>
           Prendre rendez-vous <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </nav>
@@ -84,7 +84,7 @@ export function PublicNav() {
           <Link href="/espace-client" className={buttonVariants({ variant: "outline", className: "mt-3 w-full" })}>
             <UserRound className="h-4 w-4" aria-hidden /> Espace client
           </Link>
-          <Link href="/contact" className={buttonVariants({ variant: "accent", className: "mt-2 w-full" })}>
+          <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", className: "mt-2 w-full" })}>
             Prendre rendez-vous
           </Link>
         </nav>

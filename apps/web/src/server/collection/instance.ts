@@ -24,7 +24,7 @@ export function getCollection() {
     entities: createEntityService({ prisma }),
     plans: createPlanService({ prisma }),
     cpra: createCpraService({ prisma }),
-    hotelKpis: createHotelKpiService({ prisma, queue, notification: { to: env.ADMIN_NOTIFICATION_EMAIL, appUrl: env.APP_URL } }),
+    hotelKpis: createHotelKpiService({ prisma, queue, notification: { to: env.ADMIN_NOTIFICATION_EMAIL, appUrl: env.SITE_URL } }),
     pilot: createPilotService({ prisma }),
     submissions: createSubmissionService({ prisma, storage: getStorage(env), queue }),
   };

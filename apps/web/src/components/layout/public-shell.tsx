@@ -9,6 +9,7 @@ import { BrandLockup, LogoFull } from "./logo";
 import { BackToTop } from "@/components/public/back-to-top";
 import { ChatWidget } from "@/components/public/chat-widget";
 import { CopyrightYear } from "@/components/public/copyright";
+import { Analytics, ManageCookies } from "@/components/public/analytics";
 import { SocialLinks } from "@/components/public/social-icons";
 import { WhatsAppFab } from "@/components/public/whatsapp";
 
@@ -44,7 +45,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <p className="font-heading text-2xl font-bold text-white md:text-3xl">Prêt à reprendre la main sur vos coûts ?</p>
               <p className="mt-1 text-slate-300">Échangeons 30 minutes sur votre situation, sans engagement.</p>
             </div>
-            <Link href="/contact" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine" })}>
+            <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine" })}>
               Prendre rendez-vous <ArrowRight className="h-5 w-5" aria-hidden />
             </Link>
           </div>
@@ -103,6 +104,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <ul className="flex flex-wrap gap-x-5 gap-y-1">
               <li><Link href="/mentions-legales" className="footer-link">Mentions légales</Link></li>
               <li><Link href="/confidentialite" className="footer-link">Confidentialité</Link></li>
+              <ManageCookies />
             </ul>
             <BackToTop />
           </div>
@@ -112,6 +114,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       {/* Chatbot empilé au-dessus du bouton WhatsApp : pas de chevauchement */}
       <ChatWidget />
       <WhatsAppFab />
+      <Analytics />
     </>
   );
 }

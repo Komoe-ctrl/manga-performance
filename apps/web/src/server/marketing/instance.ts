@@ -18,7 +18,7 @@ export function getSequences(): SequencesService {
 }
 
 export function getNewsletter(): NewsletterService {
-  return createNewsletterService({ prisma: getPrisma(), queue, crm: getCrm(), sequences: getSequences(), appUrl: getEnv().APP_URL });
+  return createNewsletterService({ prisma: getPrisma(), queue, crm: getCrm(), sequences: getSequences(), appUrl: getEnv().SITE_URL });
 }
 
 export function getBlog(): BlogService {

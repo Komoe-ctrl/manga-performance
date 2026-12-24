@@ -111,6 +111,17 @@ export const publicPagesSchema = z.object({
   services: z.record(z.string().max(60), servicePageSchema).refine((value) => Object.keys(value).length <= 12, "Trop de pages."),
 });
 
+const httpsUrlOrEmpty = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(300)]);
+
+/** Personne et réseaux déclarés publiquement (données structurées, pied de page) : un champ vide n'est pas publié. */
+export const publicIdentitySchema = z.object({
+  ownerName: text(120),
+  ownerTitle: text(160),
+  facebook: httpsUrlOrEmpty,
+  instagram: httpsUrlOrEmpty,
+  linkedin: httpsUrlOrEmpty,
+});
+
 export const settingsSchema = z.object({
   cabinetName: text(120).min(1),
   address: text(300),
@@ -126,6 +137,7 @@ export const settingsSchema = z.object({
   /** Chiffres clés de l'accueil (par ex. « 10+ ») : un champ vide masque le chiffre. */
   keyFigures: z.object({ experience: text(30), missions: text(30), sectors: text(30) }),
   publicPages: publicPagesSchema,
+  publicIdentity: publicIdentitySchema,
 });
 
 export type CreateProspectInput = z.input<typeof createProspectSchema>;

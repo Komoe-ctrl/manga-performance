@@ -20,7 +20,7 @@ const verifyHuman = vi.fn(async ({ token }: { token: string | undefined }) => to
 const env = {
   TURNSTILE_SECRET_KEY: "secret",
   ADMIN_NOTIFICATION_EMAIL: "admin@example.com",
-  APP_URL: "https://app.example.com",
+  SITE_URL: "https://app.example.com",
 };
 
 function post(body: unknown, options: { ip?: string; contentType?: string | null; raw?: string } = {}) {
@@ -33,7 +33,7 @@ function post(body: unknown, options: { ip?: string; contentType?: string | null
   });
   const crm = createCrmService({
     prisma: db(),
-    flows: createAccountFlows({ prisma: db(), mailer: new MemoryMailer(), appUrl: env.APP_URL }),
+    flows: createAccountFlows({ prisma: db(), mailer: new MemoryMailer(), appUrl: env.SITE_URL }),
   });
   return handleLeadRequest(request, { crm, notifier, env, verifyHuman });
 }

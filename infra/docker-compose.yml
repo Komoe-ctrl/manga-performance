@@ -9,7 +9,7 @@ x-app-env: &app-env
   DATA_SOURCE: db
   DATABASE_URL: postgresql://manga:${POSTGRES_PASSWORD}@postgres:5432/manga
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-  APP_URL: https://${APP_DOMAIN}
+  SITE_URL: https://${APP_DOMAIN}
   EMAIL_PROVIDER: brevo
   BREVO_API_KEY: ${BREVO_API_KEY}
   BREVO_WEBHOOK_SECRET: ${BREVO_WEBHOOK_SECRET}
@@ -54,6 +54,15 @@ services:
       args:
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
         REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}
+        # Inlined in the pages at build time: changing one of these means rebuilding (docs/seo.md).
+        SITE_URL: https://${APP_DOMAIN}
+        SITE_INDEXABLE: ${SITE_INDEXABLE:-true}
+        GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+        ANALYTICS_PROVIDER: ${ANALYTICS_PROVIDER:-}
+        PLAUSIBLE_DOMAIN: ${PLAUSIBLE_DOMAIN:-}
+        GA4_ID: ${GA4_ID:-}
+        S3_ENDPOINT: ${S3_ENDPOINT}
+        S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
     image: manga-app
     restart: unless-stopped
     environment: *app-env

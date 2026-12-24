@@ -14,7 +14,7 @@ export function getClientSpace(): ClientSpaceService {
       enqueueEmail: async (job, options) => (await getEnqueuer()).enqueueEmail(job, options),
       enqueueFanout: async (job, options) => (await getEnqueuer()).enqueueFanout(job, options),
     },
-    appUrl: env.APP_URL,
+    appUrl: env.SITE_URL,
     adminEmail: env.ADMIN_NOTIFICATION_EMAIL,
   });
 }

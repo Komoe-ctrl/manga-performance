@@ -62,9 +62,9 @@ async function seedSequences(prisma: PrismaClient) {
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
-  const appUrl = process.env.APP_URL;
+  const appUrl = process.env.SITE_URL;
   if (!databaseUrl || !adminEmail || !appUrl) {
-    throw new Error("DATABASE_URL, ADMIN_NOTIFICATION_EMAIL and APP_URL are required.");
+    throw new Error("DATABASE_URL, ADMIN_NOTIFICATION_EMAIL and SITE_URL are required.");
   }
 
   const prisma = createPrismaClient(databaseUrl);

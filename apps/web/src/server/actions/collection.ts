@@ -85,7 +85,7 @@ export async function remindPeriodsAction(periodIds: unknown) {
     const today = localDay(now, env.TZ_DISPLAY);
     let sent = 0;
     for (const periodId of ids) {
-      const outcome = await sendPeriodReminder({ prisma, queue, periodId, appUrl: env.APP_URL, today, now, rules, actorId: admin.userId, manual: true });
+      const outcome = await sendPeriodReminder({ prisma, queue, periodId, appUrl: env.SITE_URL, today, now, rules, actorId: admin.userId, manual: true });
       if (outcome.sent) sent++;
     }
     return sent;

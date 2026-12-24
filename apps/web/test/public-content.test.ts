@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { toPublicPost } from "@/lib/content/blog";
 import { excerptFromContent, hasPlaceholder, isProvided, textOfHtml } from "@/lib/content/provided";
-import { DEFAULT_KEY_FIGURES, FAQ_SLOTS, defaultPublicPages, faqJsonLd, toPublicProfile } from "@/lib/content/public-profile";
+import { DEFAULT_KEY_FIGURES, FAQ_SLOTS, defaultIdentitySettings, defaultPublicPages, faqJsonLd, toPublicProfile } from "@/lib/content/public-profile";
 import { services } from "@/lib/content/site";
 import { blogPosts } from "@/lib/mock/business";
 import type { BlogPost } from "@/lib/types";
@@ -11,6 +11,8 @@ import { COUNT_UP_MS, countUpAt, parseCountUp } from "@/lib/utils/count-up";
 
 const SRC = resolve(import.meta.dirname, "../src");
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
+
+const contact = { cabinetName: "Cabinet", address: "Abidjan, Côte d'Ivoire", phone: "", email: "", publicIdentity: defaultIdentitySettings() };
 
 const post = (over: Partial<BlogPost> = {}): BlogPost => ({
   id: "b",
@@ -41,7 +43,7 @@ describe("what counts as provided (recette B1)", () => {
     pages.services["tresorerie"]!.caseStudy = { client: "Client fictif", summary: "[À fournir par le client]" };
     pages.services["tresorerie"]!.faq[0] = { question: "Une question ?", answer: "Une réponse." };
     pages.services["tresorerie"]!.faq[1] = { question: "Sans réponse ?", answer: "" };
-    const profile = toPublicProfile({ keyFigures: { experience: "12+", missions: "", sectors: "[À fournir par le client]" }, publicPages: pages });
+    const profile = toPublicProfile({ ...contact, keyFigures: { experience: "12+", missions: "", sectors: "[À fournir par le client]" }, publicPages: pages });
 
     expect(profile.keyFigures).toEqual({ experience: "12+", missions: undefined, sectors: undefined });
     expect(profile.legal).toEqual({ legalForm: undefined, publicationDirector: undefined, host: "Hébergeur Exemple", privacyText: undefined });
@@ -51,7 +53,7 @@ describe("what counts as provided (recette B1)", () => {
   });
 
   it("starts with nothing to show for what is not yet known, and the 10+ years of the brief for the key figures", () => {
-    const profile = toPublicProfile({ keyFigures: DEFAULT_KEY_FIGURES, publicPages: defaultPublicPages() });
+    const profile = toPublicProfile({ ...contact, keyFigures: DEFAULT_KEY_FIGURES, publicPages: defaultPublicPages() });
     expect(DEFAULT_KEY_FIGURES.experience).toBe("10+");
     expect(profile.legal).toEqual({});
     for (const s of services) expect(profile.services[s.slug]).toEqual({ caseStudy: undefined, faq: [] });
@@ -144,9 +146,9 @@ describe("service pages (recette B6)", () => {
     const seen = new Set<string>();
     for (const s of services) {
       const meta = await generateMetadata({ params: Promise.resolve({ slug: s.slug }) });
-      expect(meta.title).toBe(s.title);
+      expect(meta.title).toEqual({ absolute: `${s.seoTitle} | MANGA PERFORMANCE` });
       expect(meta.description).toBe(s.seoDescription);
-      expect(meta.alternates?.canonical).toBe(`/services/${s.slug}`);
+      expect(meta.alternates?.canonical).toBe(`https://mangaperformance.com/services/${s.slug}`);
       seen.add(`${meta.title}|${meta.description}`);
     }
     expect(seen.size).toBe(4);

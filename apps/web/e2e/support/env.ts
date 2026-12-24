@@ -17,7 +17,9 @@ export const appEnv = {
   LOG_LEVEL: "warn",
   DATABASE_URL,
   BETTER_AUTH_SECRET: long("e"),
-  APP_URL: BASE_URL,
+  SITE_URL: BASE_URL,
+  // The SEO scenario checks the site as search engines see it in production.
+  SITE_INDEXABLE: "true",
   EMAIL_PROVIDER: "brevo",
   BREVO_API_KEY: "change-me",
   BREVO_WEBHOOK_SECRET: "change-me",

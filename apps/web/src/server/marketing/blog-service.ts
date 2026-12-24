@@ -51,6 +51,7 @@ export function createBlogService({ prisma, storage, publicBaseUrl, revalidate, 
     coverImage: row.coverKey ? `${base}/${row.coverKey}` : undefined,
     status: row.status === "PUBLISHED" ? "publie" : "brouillon",
     publishedAt: row.publishedAt?.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     seo: { metaTitle: row.metaTitle ?? undefined, metaDescription: row.metaDescription ?? undefined },
   });
 

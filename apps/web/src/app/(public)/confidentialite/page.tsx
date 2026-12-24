@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { PageIntro, Section } from "@/components/public/section";
 import { PrivacyFullText } from "@/components/public/legal-details";
 import { contactInfo } from "@/lib/content/site";
+import { Breadcrumb } from "@/components/public/structured-data";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = { title: "Politique de confidentialité", robots: { index: false } };
+export const metadata: Metadata = pageMetadata("/confidentialite");
 
 export default function Page() {
   return (
     <>
+      <Breadcrumb path="/confidentialite" />
       <PageIntro title="Politique de confidentialité" />
       <Section>
         <div className="max-w-2xl space-y-3 text-sm">

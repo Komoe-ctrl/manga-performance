@@ -1,4 +1,5 @@
-import { services } from "@/lib/content/site";
+import { consultant } from "@/lib/content/profile";
+import { contactInfo, services, socialLinks } from "@/lib/content/site";
 import { isProvided } from "@/lib/content/provided";
 
 /*
@@ -31,6 +32,25 @@ export interface PublicPages {
   services: Record<string, ServicePageContent>;
 }
 
+/** Personne et réseaux sociaux, édités dans l'admin (Paramètres → Profil du cabinet). */
+export interface IdentitySettings {
+  ownerName: string;
+  ownerTitle: string;
+  facebook: string;
+  instagram: string;
+  linkedin: string;
+}
+
+const defaultLink = (label: string): string => socialLinks.find((l) => l.label === label)?.href ?? "";
+
+export const defaultIdentitySettings = (): IdentitySettings => ({
+  ownerName: consultant.name,
+  ownerTitle: consultant.role,
+  facebook: defaultLink("Facebook"),
+  instagram: defaultLink("Instagram"),
+  linkedin: "",
+});
+
 /** Nombre d'emplacements de FAQ proposés par page de service (3 à 4 questions). */
 export const FAQ_SLOTS = 4;
 
@@ -48,7 +68,18 @@ export const defaultPublicPages = (): PublicPages => ({
 });
 
 /** Ce que le public peut lire : uniquement du contenu fourni. */
+export interface PublicIdentity {
+  name: string;
+  address: string;
+  phone?: string;
+  email?: string;
+  ownerName?: string;
+  ownerTitle?: string;
+  socialLinks: { label: string; href: string }[];
+}
+
 export interface PublicProfile {
+  identity: PublicIdentity;
   keyFigures: Partial<KeyFigures>;
   legal: { legalForm?: string; publicationDirector?: string; host?: string; privacyText?: string };
   services: Record<string, { caseStudy?: { client: string; summary: string }; faq: FaqItem[] }>;
@@ -56,9 +87,35 @@ export interface PublicProfile {
 
 const only = <T extends string>(value: T): T | undefined => (isProvided(value) ? (value.trim() as T) : undefined);
 
-export function toPublicProfile(input: { keyFigures: KeyFigures; publicPages: PublicPages }): PublicProfile {
+interface CabinetContact {
+  cabinetName: string;
+  address: string;
+  phone: string;
+  email: string;
+  publicIdentity: IdentitySettings;
+}
+
+export function toPublicIdentity({ cabinetName, address, phone, email, publicIdentity: p }: CabinetContact): PublicIdentity {
+  const links = [["Facebook", p.facebook], ["Instagram", p.instagram], ["LinkedIn", p.linkedin]] as const;
+  return {
+    name: cabinetName,
+    address,
+    phone: only(phone),
+    email: only(email),
+    ownerName: only(p.ownerName),
+    ownerTitle: only(p.ownerTitle),
+    socialLinks: links.filter(([, href]) => isProvided(href)).map(([label, href]) => ({ label, href })),
+  };
+}
+
+/** Valeurs d'origine, quand les Paramètres ne peuvent pas être lus. */
+export const defaultIdentity = (): PublicIdentity =>
+  toPublicIdentity({ cabinetName: "MANGA PERFORMANCE", address: contactInfo.address, phone: contactInfo.phone, email: contactInfo.email, publicIdentity: defaultIdentitySettings() });
+
+export function toPublicProfile(input: { keyFigures: KeyFigures; publicPages: PublicPages } & CabinetContact): PublicProfile {
   const { keyFigures, publicPages } = input;
   return {
+    identity: toPublicIdentity(input),
     keyFigures: { experience: only(keyFigures.experience), missions: only(keyFigures.missions), sectors: only(keyFigures.sectors) },
     legal: { legalForm: only(publicPages.legalForm), publicationDirector: only(publicPages.publicationDirector), host: only(publicPages.host), privacyText: only(publicPages.privacyText) },
     services: Object.fromEntries(

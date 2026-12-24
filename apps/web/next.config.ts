@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { NextConfig } from "next";
+import { analyticsCsp, readSiteBuildConfig, robotsHeaders } from "./src/lib/seo/build-config";
 
 // The repository-level .env is the single source of configuration. Next.js only
 // reads the app directory, so load the root file here (existing variables win).
@@ -10,6 +11,10 @@ try {
 }
 
 const isDev = process.env.NODE_ENV !== "production";
+// Stops a production build whose SITE_URL is missing or fake (docs/seo.md).
+const site = readSiteBuildConfig(process.env, { production: !isDev });
+const analytics = analyticsCsp(site.analytics.provider);
+const list = (origins: string[]) => origins.map((origin) => ` ${origin}`).join("");
 // Browsers upload files straight to private storage with presigned URLs (spec, section 5).
 const s3Origin = process.env.S3_ENDPOINT ? new URL(process.env.S3_ENDPOINT).origin : "";
 // Blog covers are public images served from the bucket (or its public domain).
@@ -21,11 +26,11 @@ const publicFilesOrigin = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUB
 // Cloudflare Turnstile is allowed for the public forms; the S3 public prefix is added with the blog step.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com${list(analytics.script)}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${s3Origin ? ` ${s3Origin}` : ""}${publicFilesOrigin && publicFilesOrigin !== s3Origin ? ` ${publicFilesOrigin}` : ""}`,
+  `img-src 'self' data: blob:${s3Origin ? ` ${s3Origin}` : ""}${publicFilesOrigin && publicFilesOrigin !== s3Origin ? ` ${publicFilesOrigin}` : ""}${list(analytics.img)}`,
   "font-src 'self' data:",
-  `connect-src 'self' https://challenges.cloudflare.com${s3Origin ? ` ${s3Origin}` : ""}${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self' https://challenges.cloudflare.com${s3Origin ? ` ${s3Origin}` : ""}${list(analytics.connect)}${isDev ? " ws: wss:" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
@@ -59,11 +64,19 @@ const nextConfig: NextConfig = {
   // `DATA_SOURCE=mock|db`, readable by client components (see lib/services/data-source.ts).
   env: {
     NEXT_PUBLIC_DATA_SOURCE: process.env.DATA_SOURCE === "db" ? "db" : "mock",
+    NEXT_PUBLIC_SITE_URL: site.siteUrl,
+    NEXT_PUBLIC_SITE_INDEXABLE: String(site.indexable),
+    // Day only: the build loads this file in several processes, which must agree on the value.
+    NEXT_PUBLIC_BUILD_DATE: new Date().toISOString().slice(0, 10),
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: site.googleSiteVerification,
+    NEXT_PUBLIC_ANALYTICS_PROVIDER: site.analytics.provider,
+    NEXT_PUBLIC_PLAUSIBLE_DOMAIN: site.analytics.plausibleDomain,
+    NEXT_PUBLIC_GA4_ID: site.analytics.ga4Id,
     // Double authentification obligatoire pour le consultant, sauf `REQUIRE_ADMIN_2FA=false` (voir lib/auth/two-factor-policy.ts).
     NEXT_PUBLIC_REQUIRE_ADMIN_2FA: process.env.REQUIRE_ADMIN_2FA === "false" ? "false" : "true",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [{ source: "/:path*", headers: securityHeaders }, ...robotsHeaders(site.indexable)];
   },
   transpilePackages: ["@manga/core", "@manga/db", "@manga/emails", "@manga/validation"],
   serverExternalPackages: ["@node-rs/argon2", "pg", "pg-boss", "@react-pdf/renderer", "exceljs"],

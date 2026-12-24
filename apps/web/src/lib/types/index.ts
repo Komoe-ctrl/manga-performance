@@ -142,6 +142,8 @@ export interface BlogPost {
   coverImage?: string;
   status: "brouillon" | "publie";
   publishedAt?: string;
+  /** Dernière modification (`db` seulement) : date annoncée aux moteurs de recherche. */
+  updatedAt?: string;
   seo: { metaTitle?: string; metaDescription?: string };
 }
 

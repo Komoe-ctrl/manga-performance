@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { PageIntro, Section } from "@/components/public/section";
 import { LegalInfo } from "@/components/public/legal-details";
 import { contactInfo } from "@/lib/content/site";
+import { Breadcrumb } from "@/components/public/structured-data";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = { title: "Mentions légales", robots: { index: false } };
+export const metadata: Metadata = pageMetadata("/mentions-legales");
 
 export default function Page() {
   return (
     <>
+      <Breadcrumb path="/mentions-legales" />
       <PageIntro title="Mentions légales" />
       <Section>
         <div className="max-w-2xl space-y-3 text-sm">

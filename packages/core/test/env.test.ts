@@ -6,7 +6,7 @@ const long = (c: string) => c.repeat(40);
 const valid = {
   DATABASE_URL: "postgresql://u:p@localhost:5434/db",
   BETTER_AUTH_SECRET: long("a"),
-  APP_URL: "http://localhost:3000",
+  SITE_URL: "http://localhost:3000",
   BREVO_API_KEY: "key",
   BREVO_WEBHOOK_SECRET: "whsec",
   EMAIL_FROM_TRANSACTIONAL: "Cabinet <no-reply@example.com>",
@@ -59,19 +59,26 @@ describe("parseEnv", () => {
   it("rejects Cloudflare's Turnstile test keys in production only", () => {
     const testKey = { ...valid, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" };
     expect(() => parseEnv(testKey)).not.toThrow();
-    expect(() => parseEnv({ ...testKey, NODE_ENV: "production" })).toThrow(/TURNSTILE_SECRET_KEY: Cloudflare test key/);
+    expect(() => parseEnv({ ...testKey, NODE_ENV: "production", SITE_URL: "https://mangaperformance.com" })).toThrow(/TURNSTILE_SECRET_KEY: Cloudflare test key/);
   });
 
   it("rejects the development passwords of the compose file in production only", () => {
     const dev = { ...valid, DATABASE_URL: "postgresql://manga:manga_dev_password@localhost:5434/manga" };
     expect(() => parseEnv(dev)).not.toThrow();
-    expect(() => parseEnv({ ...dev, NODE_ENV: "production" })).toThrow(/DATABASE_URL: placeholder/);
+    expect(() => parseEnv({ ...dev, NODE_ENV: "production", SITE_URL: "https://mangaperformance.com" })).toThrow(/DATABASE_URL: placeholder/);
+  });
+
+  it("rejects a fake or local SITE_URL in production only", () => {
+    expect(parseEnv(valid).SITE_URL).toBe("http://localhost:3000");
+    expect(() => parseEnv({ ...valid, NODE_ENV: "production" })).toThrow(/SITE_URL/);
+    expect(() => parseEnv({ ...valid, NODE_ENV: "production", SITE_URL: "https://www.manga-performance.example" })).toThrow(/SITE_URL/);
+    expect(() => parseEnv({ ...valid, SITE_URL: undefined })).toThrow(/SITE_URL/);
   });
 
   it("rejects placeholder values in production only", () => {
     const placeholder = { ...valid, BREVO_API_KEY: "change-me" };
     expect(() => parseEnv(placeholder)).not.toThrow();
-    expect(() => parseEnv({ ...placeholder, NODE_ENV: "production" })).toThrow(
+    expect(() => parseEnv({ ...placeholder, NODE_ENV: "production", SITE_URL: "https://mangaperformance.com" })).toThrow(
       /BREVO_API_KEY: placeholder/,
     );
   });

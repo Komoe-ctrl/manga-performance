@@ -66,7 +66,7 @@ export function makeDeps(overrides: Partial<WorkerDeps> = {}) {
       EMAIL_FROM_MARKETING: "Cabinet News <news@example.com>",
       TRACKING_HMAC_SECRET: "t".repeat(40),
       ADMIN_NOTIFICATION_EMAIL: "admin@example.com",
-      APP_URL: "https://app.example.com",
+      SITE_URL: "https://app.example.com",
       TZ_DISPLAY: "Africa/Abidjan",
     },
     logger: createLogger({ service: "worker-test", level: "silent" }),

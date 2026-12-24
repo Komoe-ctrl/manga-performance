@@ -25,9 +25,27 @@ ARG DATA_SOURCE=db
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 # "false" makes the consultant's two-factor authentication optional (mandatory by default).
 ARG REQUIRE_ADMIN_2FA=true
+# Public address of the site. No default: the build stops when it is missing or fake (docs/seo.md).
+ARG SITE_URL
+ARG SITE_INDEXABLE=true
+ARG GOOGLE_SITE_VERIFICATION=
+ARG ANALYTICS_PROVIDER=
+ARG PLAUSIBLE_DOMAIN=
+ARG GA4_ID=
+# Storage addresses the browser may reach: they go into the Content-Security-Policy.
+ARG S3_ENDPOINT=
+ARG S3_PUBLIC_URL=
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm db:generate \
     && DATA_SOURCE=${DATA_SOURCE} \
        REQUIRE_ADMIN_2FA=${REQUIRE_ADMIN_2FA} \
+       SITE_URL=${SITE_URL} \
+       SITE_INDEXABLE=${SITE_INDEXABLE} \
+       GOOGLE_SITE_VERIFICATION=${GOOGLE_SITE_VERIFICATION} \
+       ANALYTICS_PROVIDER=${ANALYTICS_PROVIDER} \
+       PLAUSIBLE_DOMAIN=${PLAUSIBLE_DOMAIN} \
+       GA4_ID=${GA4_ID} \
+       S3_ENDPOINT=${S3_ENDPOINT} \
+       S3_PUBLIC_URL=${S3_PUBLIC_URL} \
        NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY} \
        DATABASE_URL=postgresql://build:build@localhost:5432/build \
        pnpm build

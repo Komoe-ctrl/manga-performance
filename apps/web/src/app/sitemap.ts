@@ -1,19 +1,23 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { services } from "@/lib/content/site";
-import { publishedPosts } from "@/lib/services";
+import { PAGE_SEO } from "@/lib/seo/pages";
+import { BUILD_DATE, absoluteUrl } from "@/lib/seo/site";
+import { listPublicReferences, listPublicTestimonials, publishedPosts } from "@/lib/services";
 
-// TODO: domaine réel à fournir par le client
-const BASE = "https://www.manga-performance.example";
-const PATHS = ["", "/a-propos", "/services", "/references", "/blog", "/contact"];
-
+/** Pages publiques qui ont quelque chose à montrer : jamais de brouillon, de page vide ni d'espace privé. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Built on request, not at build time: it lists published articles, which live in the database.
+  // Built on request, not at build time: it depends on what is published, which lives in the database.
   await connection();
-  const posts = await publishedPosts();
+  const [posts, references, testimonials] = await Promise.all([publishedPosts(), listPublicReferences(), listPublicTestimonials()]);
+  const empty = new Set<string>();
+  if (posts.length === 0) empty.add("/blog");
+  if (references.length === 0 && testimonials.length === 0) empty.add("/references");
+
+  const newestPost = posts.map((p) => p.updatedAt ?? p.publishedAt ?? "").sort().at(-1);
   return [
-    ...PATHS,
-    ...services.map((s) => `/services/${s.slug}`),
-    ...posts.map((p) => `/blog/${p.slug}`),
-  ].map((p) => ({ url: BASE + p }));
+    ...Object.keys(PAGE_SEO)
+      .filter((path) => !empty.has(path))
+      .map((path) => ({ url: absoluteUrl(path), lastModified: (path === "/blog" && newestPost) || BUILD_DATE })),
+    ...posts.map((p) => ({ url: absoluteUrl(`/blog/${p.slug}`), lastModified: p.updatedAt ?? p.publishedAt ?? BUILD_DATE })),
+  ];
 }

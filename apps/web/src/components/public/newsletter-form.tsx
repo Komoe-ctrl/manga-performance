@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { USE_DB, subscribeNewsletter } from "@/lib/services";
+import { trackEvent } from "@/lib/analytics/events";
 import { LeadGuardFields, useLeadGuard } from "./lead-guard";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -44,6 +45,7 @@ export function NewsletterForm() {
           return;
         }
         guard.reset();
+        trackEvent("newsletter_signup");
         toast.success("Inscription enregistrée");
         setDone(true);
       })}

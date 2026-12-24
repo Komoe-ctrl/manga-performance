@@ -8,7 +8,7 @@ export interface WorkerEnv {
   EMAIL_FROM_MARKETING: string;
   TRACKING_HMAC_SECRET: string;
   ADMIN_NOTIFICATION_EMAIL: string;
-  APP_URL: string;
+  SITE_URL: string;
   TZ_DISPLAY: string;
 }
 
