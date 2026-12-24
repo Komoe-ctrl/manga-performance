@@ -1,5 +1,24 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config";
+
+describe("production entry point", () => {
+  const caddyfile = readFileSync(resolve(import.meta.dirname, "../../../infra/Caddyfile"), "utf8");
+  const compose = readFileSync(resolve(import.meta.dirname, "../../../infra/docker-compose.yml"), "utf8");
+
+  it("forces HTTPS for a year (HSTS) and hides the internal API", () => {
+    expect(Number(caddyfile.match(/Strict-Transport-Security "max-age=(\d+); includeSubDomains"/)?.[1])).toBeGreaterThanOrEqual(31_536_000);
+    expect(caddyfile).toContain("respond @internal 404");
+  });
+
+  it("keeps the client space closed and the consultant's 2FA mandatory unless the server says otherwise", () => {
+    expect(compose).toContain("CLIENT_PORTAL_ENABLED: ${CLIENT_PORTAL_ENABLED:-false}");
+    expect(compose).toContain("REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}");
+  });
+
+  it("does not announce the framework", () => expect(nextConfig.poweredByHeader).toBe(false));
+});
 
 describe("security headers", async () => {
   const rules = await nextConfig.headers!();

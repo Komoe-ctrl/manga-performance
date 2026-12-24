@@ -102,19 +102,20 @@ export function createAccountFlows({ prisma, mailer, appUrl, now = () => new Dat
 
     async acceptInvitation(token: string, password: string) {
       const result = await setPasswordWithToken("invite", token, password);
-      return result.ok ? ({ ok: true } as const) : result;
+      return result;
     },
 
-    /** Always resolves the same way, whether or not the email is known. */
-    async requestPasswordReset(email: string): Promise<void> {
+    /** Returns the account concerned, for the activity log only: the public answer never depends on it. */
+    async requestPasswordReset(email: string): Promise<string | null> {
       const user = await users.findByEmail(email);
-      if (!user || !user.hasPassword) return;
+      if (!user || !user.hasPassword) return null;
       const { token } = await tokens.issue("reset", user.id, AUTH_POLICY.passwordResetTtlMs, now());
       await mailer.sendPasswordReset({
         to: user.email,
         name: user.name,
         url: link("/reinitialisation", token),
       });
+      return user.id;
     },
 
     /** Sets the new password and signs the user out everywhere. */
@@ -122,7 +123,7 @@ export function createAccountFlows({ prisma, mailer, appUrl, now = () => new Dat
       const result = await setPasswordWithToken("reset", token, password);
       if (!result.ok) return result;
       await users.revokeAllSessions(result.userId);
-      return { ok: true } as const;
+      return result;
     },
   };
 }

@@ -124,6 +124,7 @@ export function ClientsView() {
           aria-checked={r.accessActive}
           aria-label={`Accès à l'espace client de ${r.companyName}`}
           onClick={async () => {
+            if (r.accessActive && !window.confirm(`Fermer l'accès de « ${r.companyName} » à l'espace client ?\n\nTous ses utilisateurs sont déconnectés aussitôt.`)) return;
             await setClientAccess(r.id, !r.accessActive);
             toast.success(r.accessActive ? "Accès désactivé" : "Accès activé");
             data.reload();

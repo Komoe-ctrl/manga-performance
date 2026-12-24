@@ -13,7 +13,7 @@ import type { Viewer } from "../client-space/client-space-service";
 import { getClientSpace } from "../client-space/instance";
 import { clientIdOfProspect } from "../client-space/lookup";
 import { getPrisma } from "../db";
-import { parseInput, runAdmin, runClient } from "./result";
+import { parseInput, runAdmin, runClient, runDirection } from "./result";
 
 const idSchema = z.string().min(1).max(64);
 
@@ -28,38 +28,38 @@ const adminViewer = (session: { userId: string }): Viewer => ({ userId: session.
 export async function getMyCompanyAction() {
   return runClient(async (session) => {
     const client = await getPrisma().client.findUniqueOrThrow({ where: { id: session.clientId }, select: { legalName: true, prospectId: true } });
-    return { companyName: client.legalName, prospectId: client.prospectId };
+    return { companyName: client.legalName, prospectId: client.prospectId, role: session.role };
   });
 }
 
 export async function listMyDeliverablesAction() {
-  return runClient((session) => getClientSpace().listDeliverables(session.clientId, clientViewer(session)));
+  return runDirection((session) => getClientSpace().listDeliverables(session.clientId, clientViewer(session)));
 }
 
 export async function markDeliverableSeenAction(id: unknown) {
-  return runClient(async (session) => {
+  return runDirection(async (session) => {
     await getClientSpace().markDeliverableSeen(clientViewer(session), parseInput(idSchema, id));
     return { ok: true };
   });
 }
 
 export async function listMyMessagesAction() {
-  return runClient((session) => getClientSpace().listMessages(session.clientId));
+  return runDirection((session) => getClientSpace().listMessages(session.clientId));
 }
 
 export async function requestMyAttachmentUploadAction(input: unknown) {
-  return runClient((session) => getClientSpace().requestAttachmentUpload(session.clientId, parseInput(uploadRequestSchema, input)));
+  return runDirection((session) => getClientSpace().requestAttachmentUpload(session.clientId, parseInput(uploadRequestSchema, input)));
 }
 
 export async function sendMyMessageAction(input: unknown) {
-  return runClient((session) => {
+  return runDirection((session) => {
     const data = parseInput(sendMessageSchema, input);
     return getClientSpace().sendMessage({ clientId: session.clientId, fromRole: session.role, authorId: session.userId, body: data.body, attachment: data.attachment });
   });
 }
 
 export async function markMyThreadReadAction() {
-  return runClient((session) => getClientSpace().markThreadRead(clientViewer(session), session.clientId));
+  return runDirection((session) => getClientSpace().markThreadRead(clientViewer(session), session.clientId));
 }
 
 /** In-app notifications of the signed-in client user, paginated (spec, 6.5). */

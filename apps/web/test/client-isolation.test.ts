@@ -173,15 +173,22 @@ describe.each(ROLES)("as the %s of client A, with client B's identifiers", (role
       }
     }
 
-    for (const result of [await space.listMyDeliverablesAction(), await space.listMyMessagesAction(), await space.listMyNotificationsAction({}), await space.listMyUnreadNotificationsAction(), await space.getMyCompanyAction()]) {
+    for (const result of [await space.listMyNotificationsAction({}), await space.listMyUnreadNotificationsAction(), await space.getMyCompanyAction()]) {
       expect(result.ok).toBe(true);
+      expect(leaks(result), "client space leaks B").toEqual([]);
+    }
+    // Deliverables and messages belong to the management of the company (audit 2, S3).
+    for (const result of [await space.listMyDeliverablesAction(), await space.listMyMessagesAction()]) {
+      if (role === "direction") expect(result.ok).toBe(true);
+      else expect(result).toMatchObject({ ok: false, code: "FORBIDDEN" });
       expect(leaks(result), "client space leaks B").toEqual([]);
     }
     // Marking B's deliverable as seen is a silent no-op: nothing of B changes.
     await space.markDeliverableSeenAction(b.deliverableId);
     expect(await db().notification.count({ where: { readAt: { not: null } } })).toBe(0);
-    expect((await call(downloadDeliverable, b.deliverableId)).status).toBe(404);
-    expect((await call(downloadAttachment, b.messageId)).status).toBe(404);
+    const refused = role === "direction" ? 404 : 403;
+    expect((await call(downloadDeliverable, b.deliverableId)).status).toBe(refused);
+    expect((await call(downloadAttachment, b.messageId)).status).toBe(refused);
   });
 
   it("the back-office actions are closed to a client", async () => {

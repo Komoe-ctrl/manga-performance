@@ -13,7 +13,9 @@ export default function Page() {
         { icon: <BarChart3 className="h-5 w-5" />, text: "Tableaux de bord et marketing" },
       ]}
       title="Connexion au back-office"
-      subtitle="Espace réservé au consultant."
+      subtitle="Identifiez-vous pour continuer."
+      notice="Accès strictement réservé au consultant et aux administrateurs habilités."
+      contactNote="Administrateur du site"
     >
       <AdminLogin />
     </AuthShell>

@@ -8,11 +8,12 @@ import {
   resetPasswordSchema,
 } from "@manga/validation";
 import { getPrisma } from "../db";
-import { requireAdmin } from "../auth/guards";
+import { AuthorizationError, requireAdmin, requireAdminOrClient } from "../auth/guards";
 import type { FlowFailure } from "../auth/account-flows";
 import { getAccountFlows } from "../auth/flows-instance";
 import { LIMITS, RateLimitError, clientIp, consume } from "../auth/rate-limit";
 import { recordAudit } from "../repositories/audit";
+import { createUsersRepository } from "../repositories/users";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -35,6 +36,11 @@ function messageFor(failure: FlowFailure): string {
     default:
       return GENERIC_ERROR;
   }
+}
+
+/** The account acts on itself. Neither the token nor the password is ever written. */
+async function logAccount(action: string, userId: string): Promise<void> {
+  await recordAudit(getPrisma(), { actorId: userId, action, entity: "User", entityId: userId, ip: clientIp(await headers()) });
 }
 
 async function limit(rule: Parameters<typeof consume>[0], key: string): Promise<boolean> {
@@ -75,7 +81,22 @@ export async function acceptInvitationAction(input: unknown): Promise<ActionResu
     return { ok: false, error: RATE_LIMITED };
   }
   const result = await getAccountFlows().acceptInvitation(parsed.data.token, parsed.data.password);
-  return result.ok ? { ok: true } : { ok: false, error: messageFor(result) };
+  if (!result.ok) return { ok: false, error: messageFor(result) };
+  await logAccount("auth.password.created", result.userId);
+  return { ok: true };
+}
+
+/** Signed-in user: closes every session of the account, on every device. */
+export async function signOutEverywhereAction(): Promise<ActionResult> {
+  try {
+    const session = await requireAdminOrClient();
+    await createUsersRepository(getPrisma()).revokeAllSessions(session.userId);
+    await logAccount("auth.sessions.revoked", session.userId);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof AuthorizationError) return { ok: false, error: "Session expirée. Reconnectez-vous." };
+    throw error;
+  }
 }
 
 /** Public: the answer is identical whether or not the email exists. */
@@ -84,7 +105,10 @@ export async function requestPasswordResetAction(input: unknown): Promise<Action
   if (parsed.success) {
     const ipAllowed = await limit(LIMITS.resetIp, clientIp(await headers()));
     const emailAllowed = ipAllowed && (await limit(LIMITS.resetEmail, parsed.data.email));
-    if (ipAllowed && emailAllowed) await getAccountFlows().requestPasswordReset(parsed.data.email);
+    if (ipAllowed && emailAllowed) {
+      const userId = await getAccountFlows().requestPasswordReset(parsed.data.email);
+      if (userId) await logAccount("auth.password.reset_requested", userId);
+    }
   }
   return { ok: true };
 }
@@ -97,5 +121,7 @@ export async function resetPasswordAction(input: unknown): Promise<ActionResult>
     return { ok: false, error: RATE_LIMITED };
   }
   const result = await getAccountFlows().resetPassword(parsed.data.token, parsed.data.password);
-  return result.ok ? { ok: true } : { ok: false, error: messageFor(result) };
+  if (!result.ok) return { ok: false, error: messageFor(result) };
+  await logAccount("auth.password.reset", result.userId);
+  return { ok: true };
 }

@@ -79,8 +79,9 @@ export function createClientSpaceService(deps: ClientSpaceDeps) {
     return client.prospectId;
   }
 
+  /** Who is told about a deliverable or a message: the management, the only role that can open them. */
   const activePortalUsers = (clientId: string) =>
-    prisma.user.findMany({ where: { clientId, role: { in: [...CLIENT_ROLES] }, disabledAt: null }, select: { id: true, name: true, email: true } });
+    prisma.user.findMany({ where: { clientId, role: "CLIENT_DIRECTION", disabledAt: null }, select: { id: true, name: true, email: true } });
 
   const scopeDeliverable = (viewer: Viewer, id: string): Prisma.DeliverableWhereInput =>
     isClientRole(viewer.role) ? { id, clientId: viewer.clientId ?? "__none__" } : { id };
@@ -162,12 +163,13 @@ export function createClientSpaceService(deps: ClientSpaceDeps) {
       return rows.map((row) => this.toFrontDeliverable(row, prospectId, fresh));
     },
 
-    /** 5-minute presigned download, logged. Another client's file answers NOT_FOUND. */
+    /** One-minute presigned download, logged. Another client's file answers NOT_FOUND. */
     async deliverableDownload(viewer: Viewer, deliverableId: string): Promise<{ url: string; expiresInSeconds: number }> {
       const row = await prisma.deliverable.findFirst({ where: scopeDeliverable(viewer, deliverableId) });
       if (!row) throw new ClientSpaceError("NOT_FOUND", "Livrable introuvable.");
 
       await prisma.deliverableDownload.create({ data: { deliverableId: row.id, userId: viewer.userId, downloadedAt: now() } });
+      await recordAudit(prisma, { actorId: viewer.userId, action: "deliverable.downloaded", entity: "Deliverable", entityId: row.id });
       const extension = FILE_KINDS[kindOfMime(row.mimeType)].extensions[0]!;
       return presign(row.storageKey, `${sanitizeFilename(row.title, "livrable")}.${extension}`);
     },

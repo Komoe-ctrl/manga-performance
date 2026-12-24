@@ -14,7 +14,7 @@ export const DEMO_SESSION_COOKIE = "mp-demo-session";
 export const AUTH_SESSION_COOKIES = ["better-auth.session_token", "__Secure-better-auth.session_token"] as const;
 
 const SPACES = [
-  { prefix: "/admin", login: "/admin/connexion", demoRole: "consultant", open: ["/admin/connexion"] },
+  { prefix: "/admin", login: "/admin/connexion", demoRole: "consultant", open: ["/admin/connexion", "/admin/mot-de-passe-oublie"] },
   { prefix: "/espace-client", login: "/espace-client/connexion", demoRole: "client", open: ["/espace-client/connexion", "/espace-client/mot-de-passe-oublie"] },
 ] as const;
 

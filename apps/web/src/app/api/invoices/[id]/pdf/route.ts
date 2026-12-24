@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { authErrorResponse, clientScope, requireAdminOrClient } from "@/server/auth/guards";
+import { authErrorResponse, clientScope, requireAdminOrDirection } from "@/server/auth/guards";
 import { loadInvoiceDocument } from "@/server/billing/invoice-document";
 import { renderInvoicePdf } from "@/server/billing/invoice-pdf";
 import { getPrisma } from "@/server/db";
@@ -12,7 +12,7 @@ import { getPrisma } from "@/server/db";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   await connection();
   try {
-    const session = await requireAdminOrClient();
+    const session = await requireAdminOrDirection();
     const { id } = await params;
     const scope = session.role !== "ADMIN" ? { ...clientScope(session), excludeDrafts: true as const } : undefined;
 

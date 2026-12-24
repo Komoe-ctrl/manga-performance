@@ -1,3 +1,4 @@
+import type { ClientRole } from "@manga/core/roles";
 import { authClient, fetchCurrentUser } from "@/lib/auth/auth-client";
 import { REQUIRE_ADMIN_TWO_FACTOR } from "@/lib/auth/two-factor-policy";
 import * as accountActions from "@/server/actions/auth";
@@ -10,7 +11,8 @@ export type AdminSignInResult =
   | { status: "enroll" }
   | { status: "error"; message: string };
 
-const WRONG_CREDENTIALS = "Email ou mot de passe incorrect.";
+/** Le même texte pour un mauvais mot de passe, un email inconnu et un compte bloqué : il ne dit jamais lequel des trois. */
+const WRONG_CREDENTIALS = "Email ou mot de passe incorrect. Après 5 échecs, la connexion est bloquée pendant 15 minutes.";
 
 /** Back-office sign-in. With `DATA_SOURCE=mock` any credentials work, as in the mock-up. */
 export async function signInAdmin(email: string, password: string): Promise<AdminSignInResult> {
@@ -34,9 +36,10 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
   return user.twoFactorEnabled || !REQUIRE_ADMIN_TWO_FACTOR ? { status: "ok" } : { status: "enroll" };
 }
 
-/** Second step of the sign-in: the 6-digit authenticator code. */
+/** Second step of the sign-in: the 6-digit authenticator code, or a single-use backup code (`abcde-fghij`). */
 export async function verifyTwoFactorCode(code: string): Promise<{ ok: true } | { ok: false; message: string }> {
-  const { error } = await authClient.twoFactor.verifyTotp({ code: code.trim() });
+  const value = code.trim();
+  const { error } = /^\d{6}$/.test(value) ? await authClient.twoFactor.verifyTotp({ code: value }) : await authClient.twoFactor.verifyBackupCode({ code: value });
   if (error) {
     return {
       ok: false,
@@ -73,19 +76,32 @@ export async function startTwoFactorEnrolment(
 
 export const confirmTwoFactorEnrolment = verifyTwoFactorCode;
 
+export async function regenerateBackupCodes(password: string): Promise<{ ok: true; codes: string[] } | { ok: false; message: string }> {
+  const { data, error } = await authClient.twoFactor.generateBackupCodes({ password });
+  return error || !data ? { ok: false, message: "Mot de passe incorrect." } : { ok: true, codes: data.backupCodes };
+}
+
+export async function disableTwoFactor(password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { error } = await authClient.twoFactor.disable({ password });
+  return error ? { ok: false, message: "Mot de passe incorrect." } : { ok: true };
+}
+
+/** Closes every session of the signed-in account, this one included. */
+export const signOutEverywhere = () => accountActions.signOutEverywhereAction();
+
 export type ClientSignInResult =
-  | { status: "ok"; clientId: string }
+  | { status: "ok"; clientId: string; viewerRole: ClientRole }
   | { status: "two_factor" }
   | { status: "error"; message: string };
 
 /** Prospect id of the signed-in client (what the client-space screens use as their client id). */
-export async function resolveClientSession(): Promise<{ status: "ok"; clientId: string } | { status: "error"; message: string }> {
+export async function resolveClientSession(): Promise<{ status: "ok"; clientId: string; viewerRole: ClientRole } | { status: "error"; message: string }> {
   const company = await getMyCompanyAction();
   if (!company.ok) {
     await authClient.signOut();
     return { status: "error", message: "Cet espace est réservé aux clients." };
   }
-  return { status: "ok", clientId: company.data.prospectId };
+  return { status: "ok", clientId: company.data.prospectId, viewerRole: company.data.role };
 }
 
 /** Client sign-in (db mode). Two-factor is optional for clients: asked only if they enabled it. */

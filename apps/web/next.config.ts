@@ -52,6 +52,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Do not advertise the framework in every answer.
+  poweredByHeader: false,
   // Dev only: lets other machines on the local network (phones, colleagues, a client) load the dev
   // assets and hydrate the pages. Without it the client-side screens (admin, client space) stay on "Chargement…".
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],

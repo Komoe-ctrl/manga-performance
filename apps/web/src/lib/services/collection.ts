@@ -198,7 +198,7 @@ export const unassignContributor = (entityId: string, userId: string): Promise<v
         if (index >= 0) demoAssignments.splice(index, 1);
       });
 
-/** Lien de téléchargement (5 minutes) du fichier original d'un dépôt. `mock` : pas de fichier. */
+/** Lien de téléchargement (une minute) du fichier original d'un dépôt. `mock` : pas de fichier. */
 export const downloadSubmission = (submissionId: string): Promise<{ url: string; filename: string }> =>
   USE_DB ? unwrap(actions.downloadSubmissionAction(submissionId)) : latency(() => { throw new ServiceError("Téléchargement disponible avec la base de données (DATA_SOURCE=db).", "MOCK"); });
 

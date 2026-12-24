@@ -1,16 +1,29 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { AUTH_POLICY, PASSWORD_MESSAGES, checkPassword, type Env } from "@manga/core";
 import type { PrismaClient } from "@manga/db";
 import { createUsersRepository } from "../repositories/users";
+import { UNKNOWN_ACCOUNT, recordAudit } from "../repositories/audit";
 import { hashPassword, verifyPassword } from "./password-hash";
 import { LIMITS, RateLimitError, clientIp, consume } from "./rate-limit";
 
 const SIGN_IN_PATH = "/sign-in/email";
 const PASSWORD_PATHS = new Set(["/change-password", "/set-password"]);
+/** Second step of a sign-in, with the value written in the activity log. */
+const TWO_FACTOR_METHODS: Record<string, string> = {
+  "/two-factor/verify-totp": "totp",
+  "/two-factor/verify-backup-code": "backup_code",
+};
+
+/** Exactly the answer Better Auth gives for an unknown email: nothing tells the cases apart. */
+const wrongCredentials = () => new APIError("UNAUTHORIZED", { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" });
+
+const emailOf = (body: unknown) => String((body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+
+const hasSessionCookie = (headers: Headers | undefined | null) => /session_token=[^;\s]/.test(headers?.get("cookie") ?? "");
 
 function tooManyRequests(error: RateLimitError): APIError {
   return new APIError("TOO_MANY_REQUESTS", {
@@ -30,10 +43,16 @@ export interface AuthDeps {
  * - Invitations and password resets use our own hashed single-use tokens
  *   (see `@manga/db` token store), not Better Auth's, to get 72 h / 1 h lifetimes
  *   and hashed storage.
- * - Brute force: per-IP and per-email rate limits, then a 15 min lock after 5 failures.
+ * - Brute force: per-IP and per-email rate limits, then a 15 min lock after 5 failures. A locked
+ *   account answers like an unknown email, so the lock never reveals that an account exists.
+ * - Sign-ins, sign-outs, password and 2FA changes are written in the activity log (audit 2, S6).
  */
 export function createAuth({ prisma, env }: AuthDeps) {
   const users = createUsersRepository(prisma);
+
+  /** Never a password, a code, a token or the typed email in the log. */
+  const log = (action: string, userId: string | null, headers: Headers | null | undefined, diff?: Record<string, string>) =>
+    recordAudit(prisma, { actorId: userId, action, entity: "User", entityId: userId ?? UNKNOWN_ACCOUNT, diff, ip: clientIp(headers) });
 
   return betterAuth({
     appName: "Manga Performance",
@@ -72,6 +91,20 @@ export function createAuth({ prisma, env }: AuthDeps) {
       ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
     },
 
+    databaseHooks: {
+      user: {
+        update: {
+          // Every change of the 2FA state goes through here, whichever endpoint made it.
+          before: async (data, ctx) => {
+            const enabled = (data as { twoFactorEnabled?: boolean }).twoFactorEnabled;
+            if (enabled === undefined || !ctx) return;
+            const userId = (await getSessionFromCtx(ctx as Parameters<typeof getSessionFromCtx>[0]).catch(() => null))?.user.id;
+            if (userId) await log(enabled ? "auth.2fa.enabled" : "auth.2fa.disabled", userId, ctx.headers);
+          },
+        },
+      },
+    },
+
     plugins: [twoFactor({ issuer: "Manga Performance" }), nextCookies()],
 
     hooks: {
@@ -79,19 +112,24 @@ export function createAuth({ prisma, env }: AuthDeps) {
         const ip = clientIp(ctx.headers);
         try {
           if (ctx.path === SIGN_IN_PATH) {
-            const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "")
-              .trim()
-              .toLowerCase();
+            const email = emailOf(ctx.body);
+            const password = String((ctx.body as { password?: unknown } | undefined)?.password ?? "");
             await consume(LIMITS.loginIp, ip);
             if (email) await consume(LIMITS.loginEmail, email);
+            // A refusal decided here never reaches the `after` hook: it is logged on the spot.
+            const refuse = async (reason: string) => log("auth.login.failed", (await users.findByEmail(email))?.id ?? null, ctx.headers, { reason });
+            if (email && (await users.isLockedOut(email))) {
+              await refuse("locked");
+              // Same answer and same amount of work as a wrong password.
+              await hashPassword(password);
+              throw wrongCredentials();
+            }
             if (email && (await users.isDisabled(email))) {
+              await refuse("disabled");
+              // The reason is given only to someone who knows the password.
+              if (!(await users.passwordMatches(email, password))) throw wrongCredentials();
               throw new APIError("FORBIDDEN", {
                 message: "Accès désactivé. Contactez votre consultant.",
-              });
-            }
-            if (email && (await users.isLockedOut(email))) {
-              throw new APIError("TOO_MANY_REQUESTS", {
-                message: "Compte temporairement verrouillé. Réessayez dans 15 minutes.",
               });
             }
           } else if (ctx.path.startsWith("/two-factor/")) {
@@ -102,6 +140,10 @@ export function createAuth({ prisma, env }: AuthDeps) {
           throw error;
         }
 
+        if (TWO_FACTOR_METHODS[ctx.path]) {
+          // No "trusted device": the code is asked at every sign-in, even if a request says otherwise.
+          return { context: { body: { ...(ctx.body as object | undefined), trustDevice: false } } };
+        }
         if (PASSWORD_PATHS.has(ctx.path)) {
           const body = ctx.body as { newPassword?: unknown } | undefined;
           const candidate = typeof body?.newPassword === "string" ? body.newPassword : "";
@@ -109,22 +151,55 @@ export function createAuth({ prisma, env }: AuthDeps) {
           if (!check.ok) {
             throw new APIError("BAD_REQUEST", { message: PASSWORD_MESSAGES[check.issues[0]!] });
           }
+          // A new password always closes the other sessions, whatever the browser asked for.
+          return { context: { body: { ...body, revokeOtherSessions: true } } };
+        }
+        if (ctx.path === "/sign-out") {
+          // Read before the session is deleted.
+          const session = await getSessionFromCtx(ctx).catch(() => null);
+          if (session) await log("auth.logout", session.user.id, ctx.headers);
         }
       }),
 
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== SIGN_IN_PATH) return;
-        const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "")
-          .trim()
-          .toLowerCase();
-        if (!email) return;
-        if (ctx.context.returned instanceof APIError) {
-          // Rate-limit and lock rejections come from the before hook: do not count them.
-          if (ctx.context.returned.status !== "TOO_MANY_REQUESTS") {
-            await users.recordLoginFailure(email);
+        const failed = ctx.context.returned instanceof APIError;
+        const method = TWO_FACTOR_METHODS[ctx.path];
+        if (method) {
+          // With a session cookie this is the enrolment (logged above), not a sign-in.
+          const signedIn = ctx.context.newSession?.user.id;
+          if (signedIn && !failed && !hasSessionCookie(ctx.headers)) await log("auth.login.succeeded", signedIn, ctx.headers, { method });
+          else if (failed && !hasSessionCookie(ctx.headers)) {
+            const cookie = await ctx.getSignedCookie(ctx.context.createAuthCookie("two_factor").name, ctx.context.secret);
+            const challenge = cookie ? await ctx.context.internalAdapter.findVerificationValue(cookie) : null;
+            await log("auth.login.failed", challenge?.value ?? null, ctx.headers, { reason: "wrong_code", method });
           }
+          return;
+        }
+        if (ctx.path === "/two-factor/generate-backup-codes") {
+          const userId = ctx.context.session?.user.id;
+          if (!failed && userId) await log("auth.2fa.codes_renewed", userId, ctx.headers);
+          return;
+        }
+        if (PASSWORD_PATHS.has(ctx.path)) {
+          const userId = ctx.context.session?.user.id;
+          if (!failed && userId) await log("auth.password.changed", userId, ctx.headers);
+          return;
+        }
+        if (ctx.path !== SIGN_IN_PATH) return;
+        const email = emailOf(ctx.body);
+        if (!email) return;
+        if (failed) {
+          // Rate-limit rejections are not counted: they never looked at the password.
+          if ((ctx.context.returned as APIError).status === "TOO_MANY_REQUESTS") return;
+          const outcome = await users.recordLoginFailure(email);
+          await log("auth.login.failed", outcome.userId, ctx.headers, { reason: outcome.alreadyLocked ? "locked" : "wrong_credentials" });
+          if (outcome.lockedNow) await log("auth.login.locked", outcome.userId, ctx.headers);
         } else {
           await users.recordLoginSuccess(email);
+          // Two-factor accounts are signed in only after the code, logged above. The plugin replaces the
+          // session by the code request after this hook, so the account itself is what tells them apart.
+          const user = ctx.context.newSession?.user as { id: string; twoFactorEnabled?: boolean | null } | undefined;
+          if (user && !user.twoFactorEnabled) await log("auth.login.succeeded", user.id, ctx.headers, { method: "password" });
         }
       }),
     },

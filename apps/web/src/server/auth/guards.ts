@@ -105,6 +105,23 @@ export async function requireAdminOrClient(): Promise<AdminSession | ClientSessi
 }
 
 /**
+ * Deliverables, messages and invoices belong to the client's management only (avenant n°1, §3): a contributor or an
+ * analyst of the same company is refused.
+ */
+export async function requireDirection(): Promise<ClientSession> {
+  const session = await requireClient();
+  if (session.role !== "CLIENT_DIRECTION") throw new AuthorizationError("FORBIDDEN");
+  return session;
+}
+
+/** Downloads of those documents: the admin, or the management of the client they belong to. */
+export async function requireAdminOrDirection(): Promise<AdminSession | ClientSession> {
+  const session = await requireAdminOrClient();
+  if (session.role !== "ADMIN" && session.role !== "CLIENT_DIRECTION") throw new AuthorizationError("FORBIDDEN");
+  return session;
+}
+
+/**
  * Anti-IDOR: the only way client-space queries get their `clientId`. It always
  * comes from the server-side session, never from the browser.
  *

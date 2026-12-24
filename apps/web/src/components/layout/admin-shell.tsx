@@ -16,6 +16,8 @@ import {
   Menu,
   Newspaper,
   PenSquare,
+  History,
+  ShieldCheck,
   Radar,
   Receipt,
   Settings,
@@ -41,6 +43,8 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/blog": PenSquare,
   "/admin/scraper": Radar,
   "/admin/parametres": Settings,
+  "/admin/securite": ShieldCheck,
+  "/admin/journal": History,
 };
 
 /** Point qui pulse pendant le chargement de la page cliquée. */
