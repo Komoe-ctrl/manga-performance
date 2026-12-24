@@ -26,6 +26,8 @@ export const LIMITS = {
   tokenIp: { name: "token-ip", points: 20, durationSeconds: 60 * 60 },
   /** Public forms: 5 per hour per IP (spec, section 5). */
   leadIp: { name: "lead-ip", points: 5, durationSeconds: 60 * 60 },
+  /** Acknowledgements to one address: the form must not be used to flood someone else's mailbox. */
+  leadAckEmail: { name: "lead-ack-email", points: 3, durationSeconds: 24 * 60 * 60 },
   /** Each signed internal request may be seen once: a replayed signature is refused (10 minutes > the 5 minute window). */
   internalReplay: { name: "internal-replay", points: 1, durationSeconds: 10 * 60 },
   /** Public demo exports (fictitious data): cheap to serve but not free. */

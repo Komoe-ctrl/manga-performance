@@ -52,6 +52,51 @@ describe("email.send", () => {
   });
 });
 
+describe("email.send traceability (audit 2, 2.1)", () => {
+  const ack: EmailJob = { template: "lead-acknowledgement", to: "awa@lagune.ci", data: { name: "Awa", need: "Audit", receivedAt: "2026-12-24T12:00:00.000Z" }, trace: { entity: "Prospect", id: "p1" } };
+  const log = () => db().auditLog.findMany({ select: { action: true, entity: true, entityId: true, diff: true } });
+
+  it("records an email that left, and lets the person answer the firm", async () => {
+    const { deps, provider } = makeDeps();
+    deps.env.CONTACT_EMAIL = "cabinet@example.com";
+    await handleEmailSend(ack, deps);
+    expect(provider.sent[0]).toMatchObject({ subject: "Nous avons bien reçu votre demande", replyTo: "cabinet@example.com" });
+    expect(provider.sent[0]!.text).toContain("24 h ouvrées");
+    expect(provider.sent[0]!.text).toContain("Audit");
+    expect(await log()).toEqual([{ action: "email.sent", entity: "Prospect", entityId: "p1", diff: { template: "lead-acknowledgement" } }]);
+    expect(await db().notification.count()).toBe(0);
+  });
+
+  it("prefers the address saved in the settings, and ignores one that is not an address", async () => {
+    const { deps, provider } = makeDeps();
+    deps.env.CONTACT_EMAIL = "cabinet@example.com";
+    await db().setting.create({ data: { key: "cabinet", value: { email: "saisie@example.com" } } });
+    await handleEmailSend(ack, deps);
+    await db().setting.update({ where: { key: "cabinet" }, data: { value: { email: "pas une adresse" } } });
+    await handleEmailSend(ack, deps);
+    expect(provider.sent.map((email) => email.replyTo)).toEqual(["saisie@example.com", undefined]);
+  });
+
+  it("alerts the consultant when the provider refuses, without writing the address in the log", async () => {
+    const admin = await createUser("ADMIN");
+    const { deps, provider } = makeDeps();
+    provider.failures = [new PermanentEmailError("Brevo answered 400")];
+    await handleEmailSend(ack, deps);
+    expect(await log()).toEqual([{ action: "email.failed", entity: "Prospect", entityId: "p1", diff: { template: "lead-acknowledgement", reason: "refused" } }]);
+    expect(JSON.stringify(await log())).not.toContain("awa@");
+    expect(await db().notification.findMany()).toMatchObject([{ userId: admin.id, type: "EMAIL_FAILED", payload: { prospectId: "p1" } }]);
+  });
+
+  it("waits for the last attempt before calling an unreachable provider a failure", async () => {
+    const { deps, provider } = makeDeps();
+    provider.failures = [new Error("Brevo answered 503"), new Error("Brevo answered 503")];
+    await expect(handleEmailSend(ack, deps)).rejects.toThrow();
+    expect(await log()).toEqual([]);
+    await expect(handleEmailSend(ack, deps, { finalAttempt: true })).rejects.toThrow();
+    expect(await log()).toMatchObject([{ action: "email.failed", diff: { reason: "unreachable" } }]);
+  });
+});
+
 describe("notifications.fanout", () => {
   const lead = (extra: object = {}) => ({
     id: "job-1",

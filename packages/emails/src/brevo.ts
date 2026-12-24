@@ -19,6 +19,7 @@ export class BrevoProvider implements EmailProvider {
       body: JSON.stringify({
         sender,
         to: [{ email: email.to }],
+        ...(email.replyTo ? { replyTo: { email: email.replyTo } } : {}),
         subject: email.subject,
         htmlContent: email.html,
         textContent: email.text,

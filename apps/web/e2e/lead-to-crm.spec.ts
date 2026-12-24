@@ -25,7 +25,7 @@ test("a contact-form message becomes a prospect visible in the back-office", asy
   // The invisible Turnstile widget (Cloudflare's test key) issues a token a moment after load.
   await expect(async () => {
     await site.getByRole("button", { name: "Envoyer" }).click();
-    await expect(site.getByRole("status")).toContainText("Message envoyé", { timeout: 5_000 });
+    await expect(site.getByRole("status")).toContainText("Votre message a été envoyé", { timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
   await visitor.close();
 

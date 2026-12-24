@@ -6,7 +6,17 @@ const PAGE = 50;
 const DAY = 24 * 60 * 60 * 1000;
 
 const DETAILS: Record<string, Record<string, string>> = {
-  reason: { wrong_credentials: "email ou mot de passe incorrect", wrong_code: "code incorrect", locked: "compte bloqué", disabled: "accès fermé par le consultant" },
+  template: {
+    "new-lead": "alerte au consultant",
+    "lead-acknowledgement": "accusé de réception au prospect",
+    "newsletter-confirmation": "confirmation d'inscription à la newsletter",
+    invitation: "invitation à l'espace client",
+    "password-reset": "réinitialisation du mot de passe",
+    "new-deliverable": "nouveau livrable",
+    "new-message": "nouveau message",
+    "payment-reminder": "rappel de paiement",
+  },
+  reason: { wrong_credentials: "email ou mot de passe incorrect", wrong_code: "code incorrect", locked: "compte bloqué", disabled: "accès fermé par le consultant", refused: "refusé par le service d'envoi", unreachable: "service d'envoi injoignable", queue: "file d'envoi indisponible" },
   method: { password: "mot de passe", totp: "code de l'application", backup_code: "code de secours" },
 };
 

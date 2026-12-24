@@ -48,13 +48,13 @@ export function createNewsletterService({ prisma, queue, crm, sequences, appUrl,
       const confirmExpiresAt = new Date(at.getTime() + CONFIRMATION_TTL_MS);
       const consentIp = input.ip === "unknown" ? null : input.ip;
 
-      await prisma.newsletterSubscriber.upsert({
+      const subscriber = await prisma.newsletterSubscriber.upsert({
         where: { email },
         create: { email, confirmTokenHash, confirmExpiresAt, consentIp, createdAt: at },
         // The previous state stays as it is until the new link is clicked.
         update: { confirmTokenHash, confirmExpiresAt, consentIp },
       });
-      await queue.enqueueEmail({ template: "newsletter-confirmation", to: email, data: { url: `${base}/api/newsletter/confirm?token=${encodeURIComponent(token)}` } });
+      await queue.enqueueEmail({ template: "newsletter-confirmation", to: email, data: { url: `${base}/api/newsletter/confirm?token=${encodeURIComponent(token)}` }, trace: { entity: "NewsletterSubscriber", id: subscriber.id } });
     },
 
     /** Confirms a subscription from the emailed token (single use, 48 h). */

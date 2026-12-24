@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "email:test": "tsx src/email-test.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

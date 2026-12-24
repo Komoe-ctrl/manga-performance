@@ -1,8 +1,11 @@
+import type { EmailJob } from "@manga/emails/jobs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAccountFlows } from "@/server/auth/account-flows";
 import { createCrmService } from "@/server/crm/crm-service";
+import { countFailedEmails } from "@/server/activity/failed-emails";
+import { createLeadEmails, type LeadEmails } from "@/server/email/lead-emails";
 import type { ConsultantNotifier, NewLeadNotice } from "@/server/email/consultant-notifier";
-import { handleLeadRequest } from "@/server/leads/handle-lead";
+import { handleLeadRequest, type LeadDeps } from "@/server/leads/handle-lead";
 import { MemoryMailer, db, resetDatabase, shutdown } from "./helpers";
 
 class MemoryNotifier implements ConsultantNotifier {
@@ -14,6 +17,16 @@ class MemoryNotifier implements ConsultantNotifier {
   }
 }
 
+/** The real emails of the form, with a queue kept in memory. */
+let queued: EmailJob[] = [];
+let queueDown = false;
+const emails: LeadEmails = createLeadEmails(async () => ({
+  enqueueEmail: async (job) => {
+    if (queueDown) throw new Error("queue down");
+    queued.push(job);
+  },
+}));
+
 let notifier: MemoryNotifier;
 const verifyHuman = vi.fn(async ({ token }: { token: string | undefined }) => token === "valid-token");
 
@@ -23,7 +36,7 @@ const env = {
   SITE_URL: "https://app.example.com",
 };
 
-function post(body: unknown, options: { ip?: string; contentType?: string | null; raw?: string } = {}) {
+function post(body: unknown, options: { ip?: string; contentType?: string | null; raw?: string; crm?: LeadDeps["crm"] } = {}) {
   const headers = new Headers({ "x-forwarded-for": options.ip ?? "198.51.100.1" });
   if (options.contentType !== null) headers.set("content-type", options.contentType ?? "application/json");
   const request = new Request("https://app.example.com/api/leads", {
@@ -35,7 +48,7 @@ function post(body: unknown, options: { ip?: string; contentType?: string | null
     prisma: db(),
     flows: createAccountFlows({ prisma: db(), mailer: new MemoryMailer(), appUrl: env.SITE_URL }),
   });
-  return handleLeadRequest(request, { crm, notifier, env, verifyHuman });
+  return handleLeadRequest(request, { crm: options.crm ?? crm, notifier, emails, env, verifyHuman });
 }
 
 const contact = {
@@ -54,6 +67,8 @@ const contact = {
 beforeEach(async () => {
   await resetDatabase();
   notifier = new MemoryNotifier();
+  queued = [];
+  queueDown = false;
   verifyHuman.mockClear();
 });
 afterAll(shutdown);
@@ -252,5 +267,60 @@ describe("existing contacts", () => {
     await post(contact);
     expect(await db().prospect.count({ where: { deletedAt: null } })).toBe(1);
     expect(await db().prospect.count()).toBe(2);
+  });
+});
+
+describe("acknowledgement and traceability (audit 2, 2.1)", () => {
+  const failures = () => db().auditLog.findMany({ where: { action: "email.failed" } });
+
+  it("acknowledges the request, with its subject and nothing the visitor typed freely", async () => {
+    expect((await post(contact)).status).toBe(200);
+    const prospect = await db().prospect.findFirstOrThrow();
+    expect(prospect).toMatchObject({ source: "SITE_FORMULAIRE", consentSource: "lead:site_formulaire" });
+    expect(prospect.consentAt).not.toBeNull();
+    expect(queued).toEqual([
+      { template: "lead-acknowledgement", to: contact.email, data: { name: "Awa Koné", need: "Audit", receivedAt: expect.any(String) }, trace: { entity: "Prospect", id: prospect.id } },
+    ]);
+    expect(JSON.stringify(queued)).not.toContain("coûts");
+  });
+
+  it("does not relay a name that carries a link or a message", async () => {
+    for (const [i, name] of ["Gagnez sur www.exemple.com", "Awa <b>x</b>", "Appelez le 0701020304"].entries()) {
+      expect((await post({ ...contact, name, email: `p${i}@example.com`, company: `Société ${i}`, phone: undefined }, { ip: `192.0.2.${i}` })).status).toBe(200);
+    }
+    expect(queued.map((job) => (job.data as { name?: string }).name)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("sends at most three acknowledgements a day to one address, and still stores every request", async () => {
+    for (let i = 0; i < 5; i++) expect((await post(contact, { ip: `192.0.2.${i}` })).status).toBe(200);
+    expect(queued).toHaveLength(3);
+    expect(await db().interaction.count()).toBe(4);
+    expect(await failures()).toEqual([]);
+  });
+
+  it("keeps the request and records both failures when no email can be queued", async () => {
+    notifier.fail = true;
+    queueDown = true;
+    expect((await post(contact)).status).toBe(200);
+    expect(await db().prospect.count()).toBe(1);
+    expect((await failures()).map((row) => (row.diff as { template: string }).template).sort()).toEqual(["lead-acknowledgement", "new-lead"]);
+    expect(await countFailedEmails(db())).toBe(2);
+  });
+
+  it("never answers « sent » when the request could not be stored, and sends nothing", async () => {
+    const response = await post(contact, { crm: { ingestLead: async () => { throw new Error("database down"); } } });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ ok: false });
+    expect(queued).toEqual([]);
+    expect(notifier.notices).toEqual([]);
+  });
+
+  it("clears the alert once the same email finally leaves", async () => {
+    const row = (action: string, at: string) => ({ action, entity: "Prospect", entityId: "p1", diff: { template: "new-lead" }, createdAt: new Date(at) });
+    const now = new Date("2026-12-24T12:00:00Z");
+    await db().auditLog.createMany({ data: [row("email.failed", "2026-12-24T10:00:00Z"), row("email.failed", "2026-12-10T10:00:00Z")] });
+    expect(await countFailedEmails(db(), now)).toBe(1);
+    await db().auditLog.create({ data: row("email.sent", "2026-12-24T11:00:00Z") });
+    expect(await countFailedEmails(db(), now)).toBe(0);
   });
 });

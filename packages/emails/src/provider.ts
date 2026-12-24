@@ -3,6 +3,8 @@ export interface OutboundEmail {
   /** `Name <address>` or a bare address. */
   from: string;
   to: string;
+  /** Where an answer goes: the contact address of the firm. */
+  replyTo?: string;
   subject: string;
   html: string;
   text: string;

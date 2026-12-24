@@ -33,11 +33,14 @@ test("the settings drive the public pages, and empty fields stay hidden", async 
     const legal = await html(request, "/mentions-legales");
     expect(legal).toContain("Hébergeur saisi par le test");
     expect(legal).not.toContain("RCCM");
+    const privacy = await html(request, "/confidentialite");
+    for (const shown of ["Données collectées", "Destinataires et prestataires", "Newsletter", "Dernière mise à jour"]) expect(privacy).toContain(shown);
+    expect(privacy).not.toContain("Base légale de chaque traitement");
     for (const path of ["/", "/contact", "/mentions-legales", "/confidentialite"]) {
       const text = await html(request, path);
       expect(text, path).toContain("cabinet-e2e@example.com");
       expect(text, path).not.toContain(original);
-      expect(text, path).not.toMatch(/À fournir/);
+      expect(text, path).not.toMatch(/À fournir|À compléter/);
     }
   } finally {
     await email.fill(original);

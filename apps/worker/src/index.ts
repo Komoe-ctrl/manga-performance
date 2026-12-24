@@ -38,8 +38,8 @@ logger.info({ provider: provider.name }, "worker started");
 
 const { boss } = queue;
 
-await boss.work(QUEUES.emailSend, async (jobs) => {
-  for (const job of jobs) await handleEmailSend(job.data, deps);
+await boss.work(QUEUES.emailSend, { includeMetadata: true }, async (jobs) => {
+  for (const job of jobs) await handleEmailSend(job.data, deps, { finalAttempt: job.retryCount >= job.retryLimit });
 });
 await boss.work(QUEUES.notificationsFanout, async (jobs) => {
   for (const job of jobs) await handleFanout(job, deps);

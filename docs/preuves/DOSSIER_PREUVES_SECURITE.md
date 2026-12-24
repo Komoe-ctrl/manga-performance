@@ -7,19 +7,19 @@
 Dix contrôles ont été vérifiés. Neuf sont conformes dans la nouvelle version du site. Le dixième, la sauvegarde, est
 conforme pour la copie et la restauration, mais les copies doivent encore être placées chez un autre fournisseur.
 
-Cette version (`20b834a`) a été contrôlée sur un poste de développement, avec des données fictives. Au moment de la rédaction,
-elle **n'est pas encore en ligne**. L'espace client restera fermé au public jusqu'à ce que les contrôles S1 à S9 soient
-tous conformes en production.
+Ces contrôles ont été faits sur un poste de développement, avec des données fictives (version `20b834a`). Cette version est
+**en ligne depuis le 24/12/2026**. L'espace client reste fermé au public jusqu'à ce que les contrôles S1 à S9 soient tous
+conformes en production.
 
 | N° | Contrôle | Résultat | Reste à faire |
 | --- | --- | --- | --- |
 | S1 | [Tentatives de connexion répétées](securite/01-blocage-connexion.md) | Conforme | Rien |
-| S2 | [Double authentification](securite/02-double-authentification.md) | Conforme dans le code | L'activer en production, puis enregistrer le téléphone du consultant |
+| S2 | [Double authentification](securite/02-double-authentification.md) | Conforme | Enregistrer le téléphone du consultant à sa prochaine connexion |
 | S3 | [Rôles et séparation des clients](securite/03-roles-et-separation.md) | Conforme | Rien |
 | S4 | [Mot de passe oublié](securite/04-mot-de-passe-oublie.md) | Conforme | Rien |
 | S5 | [Sessions](securite/05-sessions.md) | Conforme | Valider la durée de 7 jours pour les clients |
 | S6 | [Journal d'activité](securite/06-journal-activite.md) | Conforme | Rien |
-| S7 | [Sauvegarde et restauration](securite/07-sauvegarde-restauration.md) | **Partiel** | Ouvrir un stockage chez un autre fournisseur ; refaire l'essai avec la sauvegarde réelle |
+| S7 | [Sauvegarde et restauration](securite/07-sauvegarde-restauration.md) | **Partiel** | Ouvrir un stockage chez un autre fournisseur |
 | S8 | [Fichiers des clients](securite/08-fichiers-clients.md) | Conforme | Rien |
 | S9 | [Exports et suppressions](securite/09-exports-et-suppressions.md) | Conforme | Rien |
 | S10 | [Protections du navigateur et composants](securite/10-en-tetes-et-dependances.md) | Conforme | Rien |
@@ -38,8 +38,8 @@ tous conformes en production.
 
 - **En place :** Le consultant doit saisir, en plus du mot de passe, un code affiché sur son téléphone. Des codes de secours remplacent un téléphone perdu. Les clients peuvent l'activer s'ils le souhaitent.
 - **Vérification :** Parcours complet dans un navigateur et tests automatisés.
-- **Résultat :** Conforme dans le code, le 24/12/2026.
-- **Reste à faire :** L'activer en production, puis enregistrer le téléphone du consultant.
+- **Résultat :** Conforme, le 24/12/2026.
+- **Reste à faire :** Enregistrer le téléphone du consultant à sa prochaine connexion.
 - **Fiche détaillée :** [02-double-authentification.md](securite/02-double-authentification.md)
 
 ### S3 · Rôles et séparation des clients
@@ -79,7 +79,7 @@ tous conformes en production.
 - **En place :** Copie chiffrée chaque nuit de la base et des fichiers, gardée 30 jours.
 - **Vérification :** Restauration complète sur des machines vierges, connexion réussie ensuite.
 - **Résultat :** **Partiel**, le 24/12/2026.
-- **Reste à faire :** Ouvrir un stockage chez un autre fournisseur ; refaire l'essai avec la sauvegarde réelle.
+- **Reste à faire :** Ouvrir un stockage chez un autre fournisseur.
 - **Fiche détaillée :** [07-sauvegarde-restauration.md](securite/07-sauvegarde-restauration.md)
 
 ### S8 · Fichiers des clients
@@ -108,10 +108,11 @@ tous conformes en production.
 
 ## Avant d'ouvrir l'espace client
 
-1. Mettre cette version en ligne, avec l'espace client fermé et la double authentification obligatoire.
-2. Enregistrer le téléphone du consultant et ranger les codes de secours en lieu sûr.
-3. Ouvrir le stockage de sauvegarde chez un autre fournisseur.
-4. Restaurer la sauvegarde réelle du site, base et fichiers, et noter le résultat dans la fiche S7.
+1. Enregistrer le téléphone du consultant et ranger les codes de secours en lieu sûr.
+2. Ouvrir le stockage de sauvegarde chez un autre fournisseur.
+
+Déjà fait le 24/12/2026 : version en ligne, espace client fermé, double authentification obligatoire, sauvegarde réelle
+restaurée avec succès (43 tables, 182 lignes identiques).
 
 ## Autre point connu
 

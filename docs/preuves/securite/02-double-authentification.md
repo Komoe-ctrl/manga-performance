@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Résultat | Conforme dans le code, **à activer en production** |
+| Résultat | Conforme, obligatoire en production depuis le 24/12/2026 |
 | Date | 24/12/2026 |
 | Version du code | `20b834a` |
 | Environnement | Poste de développement, données fictives |
@@ -27,4 +27,4 @@ Les codes de secours étaient remis au consultant, mais aucun écran ne permetta
 
 ## À savoir
 
-En production, l'obligation avait été levée à la demande du propriétaire. Elle sera remise à la mise en ligne de ce lot : le consultant devra installer une application d'authentification à sa connexion suivante.
+En production, l'obligation avait été levée à la demande du propriétaire. Elle a été remise le 24/12/2026 : le consultant doit installer une application d'authentification à sa connexion suivante.

@@ -63,8 +63,9 @@ Les 24 autres tables étaient vides avant et après.
 
 ## En production
 
-Le 24/12/2026, la sauvegarde réelle de la nuit a été restaurée dans une base vierge et séparée : 43 tables sur 43, en
-2,9 secondes (ancienne version, base seule). À refaire avec les fichiers après la mise en ligne de ce lot.
+Le 24/12/2026, après la mise en ligne, une sauvegarde réelle complète a été restaurée dans une base vierge et séparée,
+supprimée ensuite : **43 tables et 182 lignes identiques, en 4 secondes**. Le stockage ne contenait encore aucun fichier de
+client : la restauration des fichiers est prouvée par l'exercice ci-dessus.
 
 ## Ce que ce lot a corrigé
 
@@ -74,6 +75,5 @@ Les sauvegardes ne contenaient que la base : les fichiers des clients n'étaient
 
 1. **Ouvrir un espace de stockage chez un autre fournisseur**, au nom du cabinet, et le renseigner. D'ici là, les copies
    restent sur le même serveur que le site : sa perte emporterait les deux.
-2. Refaire la restauration de la sauvegarde réelle après la mise en ligne.
-3. Garder hors du serveur la phrase secrète des sauvegardes et la clé de l'application. Sans la première, les copies sont
+2. Garder hors du serveur la phrase secrète des sauvegardes et la clé de l'application. Sans la première, les copies sont
    illisibles ; sans la seconde, les codes de double authentification ne fonctionnent plus après une restauration.

@@ -45,6 +45,8 @@ export const envSchema = z.object({
   TRACKING_HMAC_SECRET: secret,
 
   ADMIN_NOTIFICATION_EMAIL: z.email(),
+  /** Contact address shown until the consultant saves one in the admin (Paramètres → Profil du cabinet). */
+  CONTACT_EMAIL: z.union([z.literal(""), z.email()]).default(""),
   TZ_DISPLAY: z.string().default("Africa/Abidjan"),
 });
 

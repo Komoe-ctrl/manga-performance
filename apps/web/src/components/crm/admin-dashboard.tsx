@@ -5,7 +5,7 @@ import { format, isSameMonth, isSameDay, parseISO, startOfMonth, subMonths } fro
 import { fr } from "date-fns/locale";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useAsync } from "@/lib/hooks/use-async";
-import { listFollowUps, listInvoices, listProspects, invoiceTotals } from "@/lib/services";
+import { listAdminAlerts, listFollowUps, listInvoices, listProspects, invoiceTotals } from "@/lib/services";
 import { REFERENCE_DATE, SOURCE_LABELS, STATUS_LABELS, STATUS_ORDER } from "@/lib/constants";
 import { formatFCFA } from "@/lib/utils/format";
 import { AlertCircle, ArrowRight, BellRing, UserPlus } from "lucide-react";
@@ -14,6 +14,26 @@ import { DateLabel, ErrorState, KpiCard, LoadingState, StatusBadge } from "@/com
 const NAVY = "#1A2B4A";
 const GOLD = "#F5B700";
 const now = () => parseISO(REFERENCE_DATE);
+
+/** Loaded apart: a failure here must not hide the dashboard. */
+function Alerts() {
+  const alerts = useAsync(listAdminAlerts);
+  if (alerts.status !== "success" || alerts.data.length === 0) return null;
+  return (
+    <section aria-label="Alertes">
+      <ul className="space-y-2">
+        {alerts.data.map(({ id, title, text, href }) => (
+          <li key={id}>
+            <Link href={href} className="flex items-start gap-3 rounded-lg border border-accent bg-accent/10 p-3 text-sm hover:shadow-md">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+              <span><span className="font-semibold text-primary">{title}</span> <span className="block text-muted-foreground">{text}</span></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function AdminDashboard() {
   const data = useAsync(async () => ({
@@ -67,6 +87,7 @@ export function AdminDashboard() {
 
   return (
     <div className="space-y-8">
+      <Alerts />
       <section aria-labelledby="todo-title">
         <h2 id="todo-title" className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">À traiter aujourd&apos;hui</h2>
         <ul className="grid gap-3 md:grid-cols-3">

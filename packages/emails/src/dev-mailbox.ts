@@ -20,7 +20,7 @@ export class DevMailboxProvider implements EmailProvider {
     await writeFile(join(this.directory, `${base}.html`), header + email.html, "utf8");
     await writeFile(
       join(this.directory, `${base}.txt`),
-      `To: ${email.to}\nFrom: ${email.from}\nSubject: ${email.subject}\n\n${email.text}\n`,
+      `To: ${email.to}\nFrom: ${email.from}\n${email.replyTo ? `Reply-To: ${email.replyTo}\n` : ""}Subject: ${email.subject}\n\n${email.text}\n`,
       "utf8",
     );
     return { messageId: `dev-mailbox:${base}` };

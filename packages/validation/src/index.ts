@@ -126,6 +126,7 @@ const formulaSchema = z.object({
 const legalPagesSchema = z.object({
   legalName: text(200),
   legalForm: text(300),
+  capital: text(100),
   legalAddress: text(300),
   rccm: text(100),
   taxAccount: text(100),
@@ -146,11 +147,14 @@ const privacySchema = z.object({
   security: text(3000),
   rights: text(3000),
   cookies: text(3000),
+  newsletter: text(3000),
 });
 
 export const publicPagesSchema = legalPagesSchema.extend({
   privacyText: text(5000),
   privacy: privacySchema,
+  privacyUpdatedAt: z.union([z.literal(""), z.iso.date()]),
+  privacyValidated: z.boolean(),
   about: z.object({ outcomes: text(2000), method: text(3000), scopeStatement: text(3000), confidentiality: text(3000) }),
   formulas: z.record(z.string().max(60), formulaSchema).refine((value) => Object.keys(value).length <= 6, "Trop de formules."),
   services: z.record(z.string().max(60), servicePageSchema).refine((value) => Object.keys(value).length <= 12, "Trop de pages."),

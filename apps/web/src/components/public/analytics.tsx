@@ -107,9 +107,10 @@ export function Analytics() {
 /** Pied de page : revenir sur son choix. Inutile tant qu'aucun cookie n'est en jeu. */
 export function ManageCookies() {
   if (PROVIDER !== "ga4") return null;
-  return (
-    <li>
-      <button type="button" className="footer-link cursor-pointer" onClick={() => window.dispatchEvent(new Event(MANAGE_CONSENT))}>Gérer les cookies</button>
-    </li>
-  );
+  return <li><ManageCookiesButton className="footer-link" /></li>;
+}
+
+export function ManageCookiesButton({ className }: { className?: string }) {
+  if (PROVIDER !== "ga4") return null;
+  return <button type="button" className={`cursor-pointer ${className ?? ""}`} onClick={() => window.dispatchEvent(new Event(MANAGE_CONSENT))}>Gérer les cookies</button>;
 }

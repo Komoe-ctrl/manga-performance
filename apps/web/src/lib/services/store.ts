@@ -24,7 +24,7 @@ export const db = {
     cabinetName: "MANGA PERFORMANCE",
     address: "Abidjan, Côte d'Ivoire",
     phone: contactInfo.phone,
-    email: contactInfo.email,
+    email: "contact@manga-performance.example",
     logoName: "",
     followUps: { j7: true, j15: true, j30: false },
     vatPercent: 18,

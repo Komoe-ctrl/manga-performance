@@ -83,10 +83,11 @@ const ABOUT_FIELDS = [
 
 const LEGAL_FIELDS = [
   ["legalName", "Dénomination (vide : le nom du cabinet)", 200],
-  ["legalForm", "Forme juridique, capital", 300],
+  ["legalForm", "Forme juridique", 300],
+  ["capital", "Capital (si société)", 100],
   ["legalAddress", "Adresse de l'éditeur (vide : l'adresse du cabinet)", 300],
   ["rccm", "Numéro RCCM", 100],
-  ["taxAccount", "Compte contribuable", 100],
+  ["taxAccount", "Compte contribuable (NCC)", 100],
   ["publicationDirector", "Directeur ou responsable de la publication", 200],
   ["host", "Hébergeur : nom", 300],
   ["hostAddress", "Hébergeur : adresse", 300],
@@ -144,7 +145,11 @@ export function PublicPagesFields({ value, onChange }: { value: PublicPages; onC
       </Group>
 
       <Group title="Politique de confidentialité">
-        <p className="text-xs text-muted-foreground">Le texte juridique doit être fourni ou validé par le cabinet. Chaque rubrique vide est masquée.</p>
+        <p className="text-xs text-muted-foreground">Le texte juridique doit être fourni ou validé par le cabinet. Les rubriques vides, ou encore entre crochets, sont masquées. La durée de conservation des demandes sans suite est ajoutée d&apos;après « Données personnelles », plus bas.</p>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1A2B4A]" checked={value.privacyValidated} onChange={(e) => set({ privacyValidated: e.target.checked })} />
+          Politique validée par le cabinet ou son conseil
+        </label>
         <Fields prefix="privacy" specs={PRIVACY_FIELDS} values={value.privacy} onChange={(key, text) => set({ privacy: { ...value.privacy, [key]: text } })} />
         <TextField id="st-privacy" label="Texte complémentaire" value={value.privacyText} max={5000} multiline onChange={(privacyText) => set({ privacyText })} />
       </Group>

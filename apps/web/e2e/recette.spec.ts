@@ -44,11 +44,51 @@ test("contact form: one click sends the message, stores the prospect and emails 
   await page.getByLabel("Message *").fill("Message de recette, assez long pour être accepté.");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Envoyer", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Message envoyé");
+  await expect(page.getByRole("status")).toContainText("Votre message a été envoyé");
   await context.close();
 
   expect(await query('SELECT id FROM "Prospect" WHERE email = $1 AND "consentAt" IS NOT NULL', ["visiteur.recette@example.com"])).toHaveLength(1);
   await waitForEmail(ADMIN_EMAIL, "Visiteur Recette");
+  const receipt = await waitForEmail("visiteur.recette@example.com", "24 h ouvrées");
+  expect(receipt).toContain("Reply-To: adresse-initiale@example.com");
+  expect(receipt).not.toContain("assez long pour être accepté");
+  // Both emails are traced, on the file of the prospect.
+  const outcomes = () => query<{ template: string }>(`SELECT a.diff->>'template' AS template FROM "AuditLog" a JOIN "Prospect" p ON p.id = a."entityId" WHERE p.email = $1 AND a.action = 'email.sent' ORDER BY 1`, ["visiteur.recette@example.com"]);
+  await expect.poll(outcomes).toEqual([{ template: "lead-acknowledgement" }, { template: "new-lead" }]);
+});
+
+test("contact form: when the server cannot store the request, the visitor is never told it was sent", async ({ browser }) => {
+  const context = await browser.newContext(visitor);
+  const page = await context.newPage();
+  await stubTurnstile(page, 0);
+  await page.route("**/api/leads", (route) => route.fulfill({ status: 500, json: { ok: false, error: "Une erreur est survenue. Réessayez plus tard." } }));
+  await page.goto("/contact");
+  await hydrated(page);
+  await page.getByLabel("Nom *").fill("Visiteur Panne");
+  await page.getByLabel("Email *").fill("panne.recette@example.com");
+  await page.getByLabel("Secteur *").selectOption("Hôtellerie");
+  await page.getByLabel("Message *").fill("Message qui ne peut pas être enregistré.");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(page.getByText("Une erreur est survenue. Réessayez plus tard.")).toBeVisible();
+  await expect(page.getByText("Votre message a été envoyé")).toHaveCount(0);
+  await expect(page.getByLabel("Message *")).toHaveValue("Message qui ne peut pas être enregistré.");
+  await context.close();
+});
+
+test("the dashboard lists what the firm must still provide, and an email that never left", async ({ page }) => {
+  await page.goto("/admin");
+  const alerts = page.getByRole("region", { name: "Alertes" });
+  await expect(alerts).toContainText("Mentions légales incomplètes");
+  await expect(alerts).toContainText("Politique de confidentialité à valider");
+  await expect(alerts).not.toContainText("n'a pas pu être envoyé");
+  await query(`INSERT INTO "AuditLog" (id, action, entity, "entityId", diff) VALUES ('e2e-email-failed', 'email.failed', 'Prospect', 'p-e2e', '{"template":"new-lead","reason":"unreachable"}') RETURNING id`, []);
+  await page.reload();
+  await expect(alerts).toContainText("Un email n'a pas pu être envoyé");
+  await page.goto("/admin/journal");
+  await page.getByLabel("Rubrique").selectOption("emails");
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Échec d'envoi" }).first()).toContainText("alerte au consultant · service d'envoi injoignable");
 });
 
 test("incomplete contact form: a precise message under each field, the focus on the first error, nothing sent", async ({ browser }) => {

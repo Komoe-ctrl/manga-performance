@@ -516,7 +516,11 @@ export function createCrmService({ prisma, flows, now = () => new Date() }: CrmD
     getSettings: () => settings.get(),
 
     async saveSettings(next: SettingsData, actorId: string): Promise<SettingsData> {
-      const saved = await settings.save(next);
+      const { publicPages: before } = await settings.get();
+      const { publicPages } = next;
+      const privacyChanged = JSON.stringify([publicPages.privacy, publicPages.privacyText]) !== JSON.stringify([before.privacy, before.privacyText]);
+      const privacyUpdatedAt = privacyChanged ? now().toISOString().slice(0, 10) : before.privacyUpdatedAt;
+      const saved = await settings.save({ ...next, publicPages: { ...publicPages, privacyUpdatedAt } });
       await recordAudit(prisma, {
         actorId,
         action: "settings.updated",
