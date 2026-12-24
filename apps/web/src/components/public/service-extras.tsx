@@ -1,6 +1,6 @@
 import { Check, Quote } from "lucide-react";
 import type { PublicService } from "@/lib/content/public-profile";
-import { ServiceExample } from "./service-example";
+import { DeliverablePreviewSection } from "./deliverable-preview";
 
 /*
  * Contenu d'une page de service, édité dans l'admin (Paramètres → Pages publiques). Un bloc sans contenu n'existe pas
@@ -24,9 +24,9 @@ const Bullets = ({ items }: { items: string[] }) => (
   </ul>
 );
 
-export function ServiceBody({ title, service: s, sectors }: { title: string; service: PublicService; sectors: string[] }) {
+export function ServiceBody({ slug, title, service: s, sectors }: { slug: string; title: string; service: PublicService; sectors: string[] }) {
   return (
-    <div className="space-y-10">
+    <div className="min-w-0 space-y-10">
       {s.problem && <Block title="Le problème traité"><p className="whitespace-pre-line">{s.problem}</p></Block>}
 
       {s.steps.length > 0 && (
@@ -43,20 +43,19 @@ export function ServiceBody({ title, service: s, sectors }: { title: string; ser
       )}
 
       {s.deliverables.length > 0 && (
-        <>
-          <Block title="Les livrables remis">
-            <ul className="space-y-2">
-              {s.deliverables.map((d) => (
-                <li key={d} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden />
-                  {d}
-                </li>
-              ))}
-            </ul>
-          </Block>
-          <ServiceExample title={title} deliverables={s.deliverables} />
-        </>
+        <Block title="Les livrables remis">
+          <ul className="space-y-2">
+            {s.deliverables.map((d) => (
+              <li key={d} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden />
+                {d}
+              </li>
+            ))}
+          </ul>
+        </Block>
       )}
+
+      <DeliverablePreviewSection slug={slug} title={title} image={s.previewImage} />
 
       {s.delay && <Block title="Délai indicatif"><p>{s.delay}</p></Block>}
       {s.clientInputs.length > 0 && <Block title="Les informations attendues de votre part"><Bullets items={s.clientInputs} /></Block>}

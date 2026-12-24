@@ -8,6 +8,7 @@ import { PageIntro, Section } from "@/components/public/section";
 import { WhatsAppButton } from "@/components/public/whatsapp";
 import { ServiceBody } from "@/components/public/service-extras";
 import { Breadcrumb, ServiceData } from "@/components/public/structured-data";
+import { publishedServices } from "@/lib/content/public-profile";
 import { sectors } from "@/lib/content/profile";
 import { services } from "@/lib/content/site";
 import { pageMetadata } from "@/lib/seo/pages";
@@ -23,16 +24,19 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const s = services.find((x) => x.slug === slug);
-  // One title and one description per page (never the same text twice across the four services).
-  return s ? pageMetadata(`/services/${s.slug}`) : {};
+  // A draft has no page: nothing about it reaches the search engines.
+  if (!s || !(s.slug in (await readPublicProfile()).services)) return { title: "Page introuvable", robots: { index: false } };
+  // One title and one description per page (never the same text twice across the services).
+  return pageMetadata(`/services/${s.slug}`);
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const s = services.find((x) => x.slug === slug);
-  if (!s) notFound();
-  const content = (await readPublicProfile()).services[s.slug];
-  const others = services.filter((x) => x.slug !== s.slug);
+  const profile = await readPublicProfile();
+  const content = s && profile.services[s.slug];
+  if (!content) notFound();
+  const others = publishedServices(profile).filter((x) => x.slug !== s.slug);
 
   return (
     <>
@@ -44,7 +48,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <ArrowLeft className="h-4 w-4" aria-hidden /> Tous les services
         </Link>
         <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
-          {content ? <ServiceBody title={s.title} service={content} sectors={sectors} /> : <div />}
+          <ServiceBody slug={s.slug} title={s.title} service={content} sectors={sectors} />
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-xl border border-border bg-muted/40 p-6">

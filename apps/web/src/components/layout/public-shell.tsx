@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { contactInfo, services } from "@/lib/content/site";
+import { contactInfo } from "@/lib/content/site";
 import { whatsAppUrl } from "@/lib/content/whatsapp";
 import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
-import { publicNavFor } from "@/lib/nav";
+import { NOTHING_PUBLISHED, publicNavFor, type PublicContent } from "@/lib/nav";
 import { tagline } from "@/lib/content/profile";
 import { buttonVariants } from "@/components/ui/button";
 import { PublicNav } from "./mobile-nav";
@@ -14,8 +14,9 @@ import { ChatWidget } from "@/components/public/chat-widget";
 import { EmailLink, PhoneLink } from "@/components/public/contact-links";
 import { CopyrightYear } from "@/components/public/copyright";
 import { DiagnosticCta } from "@/components/public/cta";
-import { FromProfile, readPublicProfile, readPublishedPosts } from "@/components/public/from-profile";
+import { FromProfile, readPublicProfile, readPublicReferences, readPublishedPosts } from "@/components/public/from-profile";
 import { Analytics, ManageCookies } from "@/components/public/analytics";
+import { PublishedServices } from "@/components/public/service-cards";
 import { SocialLinks } from "@/components/public/social-icons";
 import { WhatsAppFab } from "@/components/public/whatsapp";
 
@@ -27,28 +28,32 @@ function FooterTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-const hasPublishedPosts = async () => ((await readPublishedPosts())?.length ?? 0) > 0;
-
-async function HeaderNav() {
-  return <PublicNav hasBlog={await hasPublishedPosts()} />;
+async function readPublicContent(): Promise<PublicContent> {
+  const [posts, references] = await Promise.all([readPublishedPosts(), readPublicReferences()]);
+  return { hasBlog: (posts?.length ?? 0) > 0, hasReferences: (references?.length ?? 0) > 0 };
 }
 
-const FooterNav = ({ hasBlog }: { hasBlog: boolean }) => (
+async function HeaderNav() {
+  return <PublicNav content={await readPublicContent()} />;
+}
+
+const FooterNav = ({ content }: { content: PublicContent }) => (
   <ul className="space-y-1.5">
-    {publicNavFor(hasBlog).map((item) => (
+    {publicNavFor(content).map((item) => (
       <li key={item.href}><Link href={item.href} className="footer-link">{item.label}</Link></li>
     ))}
   </ul>
 );
 
 async function LiveFooterNav() {
-  return <FooterNav hasBlog={await hasPublishedPosts()} />;
+  return <FooterNav content={await readPublicContent()} />;
 }
 
 async function Chat() {
-  const [{ identity, voice, formulas, whatsapp }, hasBlog] = await Promise.all([readPublicProfile(), hasPublishedPosts()]);
-  const { address, phone, email } = identity;
-  return <ChatWidget site={{ address, phone, email, voice, formulas, hasBlog, waLink: whatsAppUrl(whatsapp, "Bonjour, je vous contacte depuis le site.") }} />;
+  const [profile, content] = await Promise.all([readPublicProfile(), readPublicContent()]);
+  const { voice, formulas, whatsapp } = profile;
+  const { address, phone, email } = profile.identity;
+  return <ChatWidget site={{ address, phone, email, voice, formulas, ...content, serviceSlugs: Object.keys(profile.services), waLink: whatsAppUrl(whatsapp, "Bonjour, je vous contacte depuis le site.") }} />;
 }
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
@@ -60,7 +65,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <Link href="/" aria-label="MANGA PERFORMANCE — retour à l'accueil" className="shrink-0 transition-transform hover:scale-[1.03] active:scale-95">
             <BrandLockup />
           </Link>
-          <Suspense fallback={<PublicNav hasBlog={false} />}><HeaderNav /></Suspense>
+          <Suspense fallback={<PublicNav content={NOTHING_PUBLISHED} />}><HeaderNav /></Suspense>
         </div>
       </header>
       <main id="contenu" tabIndex={-1} className="flex-1">{children}</main>
@@ -91,16 +96,20 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
             <nav aria-label="Pages du site">
               <FooterTitle>Le cabinet</FooterTitle>
-              <Suspense fallback={<FooterNav hasBlog={false} />}><LiveFooterNav /></Suspense>
+              <Suspense fallback={<FooterNav content={NOTHING_PUBLISHED} />}><LiveFooterNav /></Suspense>
             </nav>
 
             <nav aria-label="Nos services">
               <FooterTitle>Services</FooterTitle>
-              <ul className="space-y-1.5">
-                {services.map((s) => (
-                  <li key={s.slug}><Link href={`/services/${s.slug}`} className="footer-link">{s.title}</Link></li>
-                ))}
-              </ul>
+              <PublishedServices>
+                {(services) => (
+                  <ul className="space-y-1.5">
+                    {services.map((s) => (
+                      <li key={s.slug}><Link href={`/services/${s.slug}`} className="footer-link">{s.title}</Link></li>
+                    ))}
+                  </ul>
+                )}
+              </PublishedServices>
             </nav>
 
             <div>

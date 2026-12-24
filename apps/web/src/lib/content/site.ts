@@ -33,6 +33,10 @@ export interface ServiceContent {
   seoDescription: string;
   /** Onglet de la démo qui illustre ce service, quand il en existe un. */
   demo?: { label: string; href: string };
+  /** Page créée en brouillon : invisible du public tant que le cabinet ne l'a pas publiée dans l'admin. */
+  draft?: true;
+  /** Textes proposés pour les autres rubriques de la page, quand il y en a. */
+  page?: { delay: string; clientInputs: string[]; limits: string[]; faq: { question: string; answer: string }[] };
 }
 
 export const services: ServiceContent[] = [
@@ -79,6 +83,55 @@ export const services: ServiceContent[] = [
     deliverables: ["Rapport d'analyse des écarts", "Tableau de suivi budgétaire", "Plan d'actions chiffré"],
     seoTitle: "Maîtrise des coûts d'entreprise à Abidjan",
     seoDescription: "Maîtrise des coûts en entreprise : cartographie, coût de revient, suivi budgétaire (budget contre réalisé) et plan de réduction priorisé et chiffré.",
+  },
+  {
+    // Texte général proposé, à valider par le cabinet avant publication. Aucun chiffre ni résultat client.
+    slug: "audit-controle-interne",
+    title: "Audit & Contrôle interne",
+    short: "Repérez les failles de vos processus et mettez en place des contrôles simples, adaptés à votre taille.",
+    need: "audit",
+    problem:
+      "Vos procédures reposent sur des habitudes et sur la confiance : achats, caisse, stocks ou paie sont peu contrôlés, une même personne décide, exécute et enregistre, et les erreurs se découvrent après coup.",
+    approach: [
+      "Cadrage : processus à examiner, objectifs et interlocuteurs",
+      "Entretiens et description des processus tels qu'ils fonctionnent réellement",
+      "Identification des risques et des contrôles existants",
+      "Tests des contrôles sur un échantillon d'opérations",
+      "Restitution des constats et recommandations classées par priorité",
+    ],
+    deliverables: ["Matrice des risques et des contrôles", "Rapport de constats et de recommandations", "Plan d'actions avec responsables et échéances"],
+    page: {
+      delay: "Fixé à la fin du cadrage, selon le nombre de processus examinés et la disponibilité de vos équipes.",
+      clientInputs: [
+        "Organigramme et répartition des tâches",
+        "Procédures écrites, si elles existent",
+        "Accès aux pièces et aux états nécessaires aux tests (achats, caisse, stocks, paie…)",
+        "Disponibilité des personnes qui exécutent les opérations",
+      ],
+      limits: [
+        "Cette mission n'est pas un audit légal des comptes : elle ne remplace pas l'intervention d'un commissaire aux comptes",
+        "Elle ne donne lieu à aucune certification, ni des comptes, ni de l'organisation",
+        "Les tests portent sur des échantillons : ils ne garantissent pas la détection de toutes les erreurs ou fraudes",
+        "La mise en œuvre des recommandations reste sous la responsabilité de la direction",
+      ],
+      faq: [
+        {
+          question: "Est-ce un audit légal ou un commissariat aux comptes ?",
+          answer: "Non. Il s'agit d'une mission de conseil sur vos processus et vos contrôles. Elle ne donne lieu à aucune opinion sur les comptes ni à aucune certification.",
+        },
+        {
+          question: "Notre entreprise est petite : le contrôle interne nous concerne-t-il ?",
+          answer: "Oui, à condition de rester proportionné. Quand les tâches ne peuvent pas être séparées entre plusieurs personnes, des vérifications simples faites par la direction peuvent compenser.",
+        },
+        {
+          question: "Faut-il déjà avoir des procédures écrites ?",
+          answer: "Non. Les processus sont décrits à partir d'entretiens avec les personnes qui les exécutent.",
+        },
+      ],
+    },
+    draft: true,
+    seoTitle: "Audit et contrôle interne à Abidjan",
+    seoDescription: "Audit et contrôle interne pour PME à Abidjan : examen des processus, matrice des risques et des contrôles, constats et plan d'actions par priorité.",
   },
 ];
 

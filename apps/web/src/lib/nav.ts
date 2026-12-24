@@ -13,8 +13,16 @@ export const publicNav: NavItem[] = [
   { label: "Contact", href: "/contact" },
 ];
 
-/** La rubrique Blog n'existe pour le public que si un article est publié. */
-export const publicNavFor = (hasBlog: boolean): NavItem[] => publicNav.filter((item) => hasBlog || item.href !== "/blog");
+/** Ce qui est publié décide du menu. */
+export interface PublicContent {
+  hasBlog: boolean;
+  hasReferences: boolean;
+}
+export const NOTHING_PUBLISHED: PublicContent = { hasBlog: false, hasReferences: false };
+
+/** La rubrique Blog n'existe que si un article est publié ; sans référence publiée, le menu n'en annonce pas. */
+export const publicNavFor = ({ hasBlog, hasReferences }: PublicContent): NavItem[] =>
+  publicNav.filter((item) => hasBlog || item.href !== "/blog").map((item) => (item.href === "/references" && !hasReferences ? { ...item, label: "Secteurs" } : item));
 
 export const adminNav: NavItem[] = [
   { label: "Tableau de bord", href: "/admin" },

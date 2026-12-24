@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DiagnosticCta } from "@/components/public/cta";
 import { FromProfile } from "@/components/public/from-profile";
 import { LatestPosts } from "@/components/public/blog";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { Marquee, HeroVisual } from "@/components/public/motion";
 import { Typewriter } from "@/components/public/motion-client";
-import { MoreLabel } from "@/components/shared/more-link";
 import { KeyFigures } from "@/components/public/key-figures";
 import { TrustedBySection } from "@/components/public/references";
 import { Section } from "@/components/public/section";
+import { HomeServiceCards } from "@/components/public/service-cards";
 import { OrganizationData } from "@/components/public/structured-data";
 import { AboutTeaser, Formulas, ProblemChips } from "@/components/public/profile-sections";
 import { sectors } from "@/lib/content/profile";
-import { services } from "@/lib/content/site";
 import { pageMetadata } from "@/lib/seo/pages";
 
 export const metadata: Metadata = pageMetadata("/");
@@ -56,16 +54,7 @@ export default function HomePage() {
       <FromProfile>{({ voice }) => <ProblemChips voice={voice} />}</FromProfile>
 
       <Section title="Nos services">
-        <div className="reveal grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {services.map((s, i) => (
-            <Link key={s.slug} href={`/services/${s.slug}`} className="card-lift group flex flex-col rounded-xl border border-border bg-background p-5">
-              <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{i + 1}</span>
-              <h3 className="font-bold text-primary">{s.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.short}</p>
-              <span className="mt-auto inline-block pt-4"><MoreLabel>En savoir plus</MoreLabel></span>
-            </Link>
-          ))}
-        </div>
+        <HomeServiceCards />
       </Section>
 
       <div className="bg-accent py-5 text-lg font-bold uppercase tracking-wide text-accent-foreground" aria-hidden="true">

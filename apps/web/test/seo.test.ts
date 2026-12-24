@@ -8,15 +8,18 @@ import { articleJsonLd, breadcrumbJsonLd, organizationJsonLd, personJsonLd, serv
 import { PAGE_SEO, buildMetadata, fullTitle, pageMetadata } from "@/lib/seo/pages";
 import { SITE_URL, absoluteUrl } from "@/lib/seo/site";
 
-const published = vi.hoisted(() => ({ posts: [] as unknown[], references: [] as unknown[], testimonials: [] as unknown[] }));
+const published = vi.hoisted(() => ({ posts: [] as unknown[], references: [] as unknown[], drafts: false }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("@/lib/services", () => ({
   publishedPosts: async () => published.posts,
   listPublicReferences: async () => published.references,
-  listPublicTestimonials: async () => published.testimonials,
+  getPublicProfile: async () => {
+    const { defaultPublicPages, fallbackProfile } = await import("@/lib/content/public-profile");
+    return published.drafts ? { ...fallbackProfile(), services: defaultPublicPages().services } : fallbackProfile();
+  },
 }));
 
-beforeEach(() => Object.assign(published, { posts: [], references: [], testimonials: [] }));
+beforeEach(() => Object.assign(published, { posts: [], references: [], drafts: false }));
 
 const production = { production: true };
 const url = "https://mangaperformance.com";
@@ -62,6 +65,7 @@ describe("sitemap and robots", () => {
   it("lists absolute addresses on SITE_URL only, each with a date, without duplicates", async () => {
     published.posts = [{ slug: "mon-article", publishedAt: "2026-02-01T00:00:00.000Z", updatedAt: "2026-03-01T00:00:00.000Z" }];
     published.references = [{}];
+    published.drafts = true;
     const list = await entries();
     expect(list).toHaveLength(Object.keys(PAGE_SEO).length + 1);
     for (const e of list) {
@@ -75,9 +79,9 @@ describe("sitemap and robots", () => {
 
   it("leaves out the empty pages, the private areas and the retired demo", async () => {
     const paths = (await entries()).map((e) => new URL(e.url).pathname);
-    for (const path of ["/blog", "/references", "/demo"]) expect(paths).not.toContain(path);
+    for (const path of ["/blog", "/references", "/demo", "/services/audit-controle-interne"]) expect(paths).not.toContain(path);
     expect(paths.filter((p) => /^\/(admin|espace-client|api)/.test(p))).toEqual([]);
-    published.testimonials = [{}];
+    published.references = [{}];
     expect((await entries()).map((e) => new URL(e.url).pathname)).toContain("/references");
   });
 

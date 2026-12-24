@@ -55,6 +55,8 @@ export interface IngestResult {
 export interface CrmDeps {
   prisma: PrismaClient;
   flows: Pick<AccountFlows, "inviteClientUser" | "resendInvitation">;
+  /** Stored images of the deliverable previews: checked when attached, erased when replaced. */
+  previews?: { verify: (key: string) => Promise<unknown>; remove: (key: string) => Promise<unknown> };
   now?: () => Date;
 }
 
@@ -78,7 +80,7 @@ const nextFollowUpInclude = {
  * conversion to client, portal access. Every mutation that matters is audited.
  * Callers must have checked authorization (`requireAdmin`) before calling.
  */
-export function createCrmService({ prisma, flows, now = () => new Date() }: CrmDeps) {
+export function createCrmService({ prisma, flows, previews, now = () => new Date() }: CrmDeps) {
   const settings = createSettingsRepository(prisma);
   const users = createUsersRepository(prisma);
 
@@ -518,6 +520,12 @@ export function createCrmService({ prisma, flows, now = () => new Date() }: CrmD
     async saveSettings(next: SettingsData, actorId: string): Promise<SettingsData> {
       const { publicPages: before } = await settings.get();
       const { publicPages } = next;
+      const keysOf = (pages: SettingsData["publicPages"]) => Object.values(pages.services).map((page) => page.preview.imageKey).filter(Boolean);
+      if (Object.values(publicPages.services).some(({ preview }) => preview.imageKey && !preview.authorized)) {
+        throw new CrmError("INVALID", "Aperçu de livrable : cochez « Données anonymisées et autorisées », ou retirez l'image.");
+      }
+      const [oldKeys, newKeys] = [keysOf(before), keysOf(publicPages)];
+      for (const key of newKeys) if (!oldKeys.includes(key)) await previews?.verify(key);
       const privacyChanged = JSON.stringify([publicPages.privacy, publicPages.privacyText]) !== JSON.stringify([before.privacy, before.privacyText]);
       const privacyUpdatedAt = privacyChanged ? now().toISOString().slice(0, 10) : before.privacyUpdatedAt;
       const saved = await settings.save({ ...next, publicPages: { ...publicPages, privacyUpdatedAt } });
@@ -527,6 +535,8 @@ export function createCrmService({ prisma, flows, now = () => new Date() }: CrmD
         entity: "Setting",
         entityId: "cabinet",
       });
+      // Best effort: an image that is no longer shown must not stay publicly readable.
+      for (const key of oldKeys) if (!newKeys.includes(key)) await previews?.remove(key).catch(() => undefined);
       return saved;
     },
   };

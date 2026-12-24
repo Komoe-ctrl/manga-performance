@@ -3,7 +3,7 @@ import { getEnv } from "@manga/core/env";
 import { getPrisma } from "../db";
 import { getCrm } from "../crm/instance";
 import { getEnqueuer } from "../queue";
-import { getStorage } from "../storage/object-storage";
+import { getStorage, publicFilesUrl } from "../storage/object-storage";
 import { createBlogService, type BlogService } from "./blog-service";
 import { createNewsletterService, type NewsletterService } from "./newsletter-service";
 import { createSequencesService, type SequencesService } from "./sequences-service";
@@ -26,7 +26,7 @@ export function getBlog(): BlogService {
   return createBlogService({
     prisma: getPrisma(),
     storage: getStorage(env),
-    publicBaseUrl: env.S3_PUBLIC_URL ?? `${env.S3_ENDPOINT.replace(/\/$/, "")}/${env.S3_BUCKET}`,
+    publicBaseUrl: publicFilesUrl(env),
     revalidate: (paths) => paths.forEach((path) => revalidatePath(path)),
   });
 }

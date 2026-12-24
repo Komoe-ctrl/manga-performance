@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, UserRound, X } from "lucide-react";
-import { publicNavFor } from "@/lib/nav";
+import { publicNavFor, type PublicContent } from "@/lib/nav";
 import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
 import { cn } from "@/lib/utils/cn";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,9 +18,9 @@ function Pending() {
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /** Navigation du site public : barre horizontale dès md, menu repliable en dessous. */
-export function PublicNav({ hasBlog }: { hasBlog: boolean }) {
+export function PublicNav({ content }: { content: PublicContent }) {
   // L'accueil est accessible par le logo.
-  const items = publicNavFor(hasBlog).filter((i) => i.href !== "/");
+  const items = publicNavFor(content).filter((i) => i.href !== "/");
   const [openAt, setOpenAt] = useState<string | null>(null);
   const pathname = usePathname();
   const open = openAt === pathname; // le menu se referme à chaque changement de page

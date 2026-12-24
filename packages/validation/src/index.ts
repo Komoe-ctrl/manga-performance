@@ -99,13 +99,18 @@ export const addFollowUpSchema = z.object({
 const faqItemSchema = z.object({ question: text(200), answer: text(1000) });
 /** Une liste s'écrit une ligne par élément. */
 const servicePageSchema = z.object({
+  /** Ne compte que pour un service créé en brouillon (`draft` dans le contenu du site). */
+  published: z.boolean(),
   problem: text(2000),
   steps: text(2000),
   deliverables: text(2000),
   delay: text(300),
   clientInputs: text(2000),
   limits: text(2000),
-  caseStudy: z.object({ client: text(120), summary: text(1000) }),
+  /** Affiché seulement avec l'accord écrit du client. */
+  caseStudy: z.object({ client: text(120), summary: text(1000), authorized: z.boolean() }),
+  /** Image d'un vrai livrable, qui remplace l'exemple fictif. Clé d'un fichier de `public/references/`. */
+  preview: z.object({ imageKey: text(300), authorized: z.boolean() }),
   faq: z.array(faqItemSchema).max(6),
 });
 
@@ -121,6 +126,8 @@ const formulaSchema = z.object({
   deadlines: text(300),
   revisions: text(200),
   exclusions: text(1000),
+  conditions: text(1000),
+  clientDuties: text(1000),
 });
 
 const legalPagesSchema = z.object({
@@ -445,5 +452,36 @@ export const testimonialInputSchema = z.object({
   writtenAuthorization: z.boolean(),
 });
 
+/** Étude de cas. Un brouillon peut être incomplet ; ce qui bloque la publication est dit par `caseStudyIssue`. */
+export const caseStudyInputSchema = z.object({
+  sector: text(80).min(1),
+  size: text(120),
+  context: text(3000),
+  problem: text(3000),
+  method: text(3000),
+  deliverable: text(2000),
+  results: text(3000),
+  /** D'où vient chaque résultat annoncé : jamais un chiffre sans justification. */
+  resultsSource: text(1000),
+  anonymized: z.boolean(),
+  writtenAuthorization: z.boolean(),
+  published: z.boolean(),
+  displayOrder: z.number().int().min(0).max(9999).default(0),
+});
+
+const CASE_STUDY_REQUIRED = [["context", "contexte"], ["problem", "problème"], ["method", "méthode"], ["deliverable", "livrable"]] as const;
+
+/** Ce qui empêche de publier cette étude, ou `null`. Mêmes règles dans le navigateur et sur le serveur. */
+export function caseStudyIssue(value: CaseStudyInput): string | null {
+  if (!value.published) return null;
+  if (!value.writtenAuthorization) return "Une étude de cas ne peut être publiée qu'avec l'autorisation écrite du client : cochez-la d'abord.";
+  const missing = CASE_STUDY_REQUIRED.filter(([key]) => !value[key].trim()).map(([, label]) => label);
+  if (missing.length > 0) return `Pour publier, renseignez : ${missing.join(", ")}.`;
+  if (value.results.trim() && !value.resultsSource.trim()) return "Pour publier des résultats, indiquez leur source ou leur justification.";
+  if (Object.values(value).some((v) => typeof v === "string" && /\[[^\]]*(à fournir|à compléter)[^\]]*\]/i.test(v))) return "Un texte entre crochets reste à compléter : l'étude ne peut pas être publiée.";
+  return null;
+}
+
+export type CaseStudyInput = z.input<typeof caseStudyInputSchema>;
 export type ReferenceInput = z.input<typeof referenceInputSchema>;
 export type TestimonialInput = z.input<typeof testimonialInputSchema>;

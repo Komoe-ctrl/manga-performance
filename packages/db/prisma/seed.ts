@@ -4,6 +4,7 @@ import { textToTiptap } from "@manga/core/rich-text";
 import { SEQUENCE_TEMPLATES } from "@manga/emails/sequence-templates";
 import { createTokenStore } from "../src/auth-tokens";
 import { createPrismaClient, type PrismaClient } from "../src/index";
+import { seedBlogDrafts } from "../src/blog-drafts";
 import { seedStarterReference } from "../src/references";
 
 // The repository-level .env is the single source of configuration.
@@ -72,6 +73,8 @@ async function main() {
     await seedAdmin(prisma, adminEmail, appUrl);
     await seedSequences(prisma);
     console.log((await seedStarterReference(prisma)) ? "FELKAT created as a draft reference (not published)." : "FELKAT already exists: skipped.");
+    const drafts = await seedBlogDrafts(prisma);
+    console.log(drafts > 0 ? `${drafts} blog articles created as drafts (outline only, to be written).` : "Blog drafts already exist: skipped.");
   } finally {
     await prisma.$disconnect();
   }

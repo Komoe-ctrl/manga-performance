@@ -117,6 +117,9 @@ export interface S3Env {
 }
 
 /** Storage configured from the environment (one client per process). */
+/** Public address of the files under the public prefixes. */
+export const publicFilesUrl = (env: Pick<S3Env, "S3_ENDPOINT" | "S3_BUCKET"> & { S3_PUBLIC_URL?: string }): string => env.S3_PUBLIC_URL ?? `${env.S3_ENDPOINT.replace(/\/$/, "")}/${env.S3_BUCKET}`;
+
 export function getStorage(env: S3Env): ObjectStorage {
   storage ??= createS3Storage({
     endpoint: env.S3_ENDPOINT,
