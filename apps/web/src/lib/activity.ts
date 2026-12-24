@@ -45,6 +45,7 @@ export const ACTIVITY_ACTIONS: Record<string, { label: string; category: Activit
   "blog.deleted": { label: "Article supprimé", category: "suppressions" },
   "reference.deleted": { label: "Référence supprimée", category: "suppressions" },
   "testimonial.deleted": { label: "Témoignage supprimé", category: "suppressions" },
+  "case_study.deleted": { label: "Étude de cas supprimée", category: "suppressions" },
   "invoice.draft_created": { label: "Brouillon de facture créé", category: "factures" },
   "invoice.draft_updated": { label: "Brouillon de facture modifié", category: "factures" },
   "invoice.issued": { label: "Facture émise", category: "factures" },

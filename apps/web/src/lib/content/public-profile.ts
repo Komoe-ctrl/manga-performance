@@ -1,5 +1,5 @@
 import { consultant, formulas } from "@/lib/content/profile";
-import { contactInfo, DEFAULT_WHATSAPP_MESSAGE, services, socialLinks } from "@/lib/content/site";
+import { contactInfo, DEFAULT_WHATSAPP_MESSAGE, services, socialLinks, type ServiceContent } from "@/lib/content/site";
 import { isProvided } from "@/lib/content/provided";
 import { PRIVACY_TEXTS_DATE, lostProspectRule, privacyDefaults } from "@/lib/content/privacy-defaults";
 import type { EditorialVoice } from "@/lib/content/voice";
@@ -22,13 +22,18 @@ export interface FaqItem {
 }
 
 export interface ServicePageContent {
+  /** Publie un service créé en brouillon ; sans effet sur les autres. */
+  published: boolean;
   problem: string;
   steps: string;
   deliverables: string;
   delay: string;
   clientInputs: string;
   limits: string;
-  caseStudy: { client: string; summary: string };
+  /** Affiché seulement avec l'accord écrit du client (`authorized`). */
+  caseStudy: { client: string; summary: string; authorized: boolean };
+  /** Image d'un vrai livrable anonymisé (clé de fichier) ; vide : l'exemple fictif est affiché. */
+  preview: { imageKey: string; authorized: boolean };
   faq: FaqItem[];
 }
 
@@ -43,7 +48,10 @@ export interface FormulaContent {
   paymentTerms: string;
   deadlines: string;
   revisions: string;
+  /** Limites : ce qui n'est pas compris. */
   exclusions: string;
+  conditions: string;
+  clientDuties: string;
 }
 
 const LEGAL_KEYS = ["legalName", "legalForm", "capital", "legalAddress", "rccm", "taxAccount", "publicationDirector", "host", "hostAddress", "hostContact", "intellectualProperty"] as const;
@@ -109,6 +117,19 @@ export const FAQ_SLOTS = 4;
 /** Seuls les « 10+ ans » viennent du cahier des charges. Les deux autres restent masqués tant que le client ne les a pas saisis. */
 export const DEFAULT_KEY_FIGURES: KeyFigures = { experience: "10+", missions: "", sectors: "" };
 
+const defaultServicePage = (s: ServiceContent): ServicePageContent => ({
+  published: !s.draft,
+  problem: s.problem,
+  steps: s.approach.join("\n"),
+  deliverables: s.deliverables.join("\n"),
+  delay: s.page?.delay ?? "",
+  clientInputs: s.page?.clientInputs.join("\n") ?? "",
+  limits: s.page?.limits.join("\n") ?? "",
+  caseStudy: { client: "", summary: "", authorized: false },
+  preview: { imageKey: "", authorized: false },
+  faq: Array.from({ length: FAQ_SLOTS }, (_, i) => s.page?.faq[i] ?? { question: "", answer: "" }),
+});
+
 const blank = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, ""])) as Record<K, string>;
 
 export const defaultPublicPages = (): PublicPages => ({
@@ -124,11 +145,9 @@ export const defaultPublicPages = (): PublicPages => ({
     confidentiality: "",
   },
   formulas: Object.fromEntries(
-    formulas.map((f) => [f.id, { name: f.name, duration: f.duration, summary: f.detail, ...blank(["scope", "deliverables", "price", "paymentTerms", "deadlines", "revisions", "exclusions"]) }]),
+    formulas.map((f) => [f.id, { name: f.name, duration: f.duration, summary: f.detail, ...blank(["scope", "deliverables", "price", "paymentTerms", "deadlines", "revisions", "exclusions", "conditions", "clientDuties"]) }]),
   ),
-  services: Object.fromEntries(
-    services.map((s) => [s.slug, { problem: s.problem, steps: s.approach.join("\n"), deliverables: s.deliverables.join("\n"), delay: "", clientInputs: "", limits: "", caseStudy: { client: "", summary: "" }, faq: Array.from({ length: FAQ_SLOTS }, () => ({ question: "", answer: "" })) }]),
-  ),
+  services: Object.fromEntries(services.map((s) => [s.slug, defaultServicePage(s)])),
 });
 
 /** Ce que le public peut lire : uniquement du contenu fourni. */
@@ -150,6 +169,8 @@ export interface PublicService {
   clientInputs: string[];
   limits: string[];
   caseStudy?: { client: string; summary: string };
+  /** Adresse de l'image d'un vrai livrable anonymisé. */
+  previewImage?: string;
   faq: FaqItem[];
 }
 
@@ -166,6 +187,8 @@ export interface PublicFormula {
   deadlines?: string;
   revisions?: string;
   exclusions: string[];
+  conditions?: string;
+  clientDuties: string[];
 }
 
 export interface PublicProfile {
@@ -177,6 +200,7 @@ export interface PublicProfile {
   privacy: { sections: { key: keyof PrivacyContent; title: string; text: string }[]; extra?: string; updatedAt?: string };
   about: { outcomes: string[]; method: { title: string; text?: string }[]; scopeStatement?: string; confidentiality?: string };
   formulas: PublicFormula[];
+  /** Services publiés seulement : un brouillon n'y figure pas. */
   services: Record<string, PublicService>;
 }
 
@@ -226,16 +250,21 @@ interface PublicSettings extends CabinetContact {
   whatsappMessage: string;
   editorialVoice: EditorialVoice;
   lostProspectRetentionMonths: number | null;
+  /** Adresse publique des fichiers du site ; absente en démonstration, où la clé est déjà une adresse. */
+  filesBaseUrl?: string;
 }
 
-const toPublicService = (page: ServicePageContent): PublicService => ({
+const fileUrl = (key: string, base?: string) => (base ? `${base.replace(/\/$/, "")}/${key}` : key);
+
+export const toPublicService = (page: ServicePageContent, filesBaseUrl?: string): PublicService => ({
   problem: only(page.problem),
   steps: linesOf(page.steps),
   deliverables: linesOf(page.deliverables),
   delay: only(page.delay),
   clientInputs: linesOf(page.clientInputs),
   limits: linesOf(page.limits),
-  caseStudy: isProvided(page.caseStudy.client) && isProvided(page.caseStudy.summary) ? { client: page.caseStudy.client.trim(), summary: page.caseStudy.summary.trim() } : undefined,
+  previewImage: page.preview.authorized && page.preview.imageKey ? fileUrl(page.preview.imageKey, filesBaseUrl) : undefined,
+  caseStudy: page.caseStudy.authorized && isProvided(page.caseStudy.client) && isProvided(page.caseStudy.summary) ? { client: page.caseStudy.client.trim(), summary: page.caseStudy.summary.trim() } : undefined,
   faq: page.faq.filter((f) => isProvided(f.question) && isProvided(f.answer)).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })),
 });
 
@@ -259,6 +288,8 @@ const toPublicFormulas = (contents: Record<string, FormulaContent>): PublicFormu
         deadlines: only(f.deadlines),
         revisions: only(f.revisions),
         exclusions: linesOf(f.exclusions),
+        conditions: only(f.conditions),
+        clientDuties: linesOf(f.clientDuties),
       },
     ];
   });
@@ -287,9 +318,19 @@ export function toPublicProfile(input: PublicSettings): PublicProfile {
       confidentiality: only(publicPages.about.confidentiality),
     },
     formulas: toPublicFormulas(publicPages.formulas),
-    services: Object.fromEntries(Object.entries(publicPages.services).map(([slug, page]) => [slug, toPublicService(page)])),
+    services: Object.fromEntries(
+      services.flatMap((s) => {
+        const page = publicPages.services[s.slug];
+        return page && (!s.draft || page.published) ? [[s.slug, toPublicService(page, input.filesBaseUrl)]] : [];
+      }),
+    ),
   };
 }
+
+/** Services visibles du public, dans l'ordre du site. */
+export const publishedServices = (profile: Pick<PublicProfile, "services">): ServiceContent[] => services.filter((s) => s.slug in profile.services);
+/** Avant la lecture des Paramètres : tout sauf les brouillons. */
+export const defaultServices = services.filter((s) => !s.draft);
 
 /** Quand les Paramètres ne peuvent pas être lus : les textes d'origine, sans aucun chiffre. */
 export const fallbackProfile = (): PublicProfile =>

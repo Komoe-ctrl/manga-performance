@@ -21,9 +21,9 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ErrorState, LoadingState, StatusBadge } from "@/components/shared";
 import { DataTable, type Column } from "@/components/shared/data-table";
 
-const message = (error: unknown) => (error instanceof Error ? error.message : "Enregistrement impossible.");
+export const message = (error: unknown) => (error instanceof Error ? error.message : "Enregistrement impossible.");
 
-function Check({ id, checked, onChange, disabled, label, hint }: { id: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string; hint?: string }) {
+export function Check({ id, checked, onChange, disabled, label, hint }: { id: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string; hint?: string }) {
   return (
     <div className="space-y-0.5">
       <label htmlFor={id} className={`flex items-center gap-2 text-sm font-medium ${disabled ? "opacity-60" : ""}`}>
@@ -35,7 +35,7 @@ function Check({ id, checked, onChange, disabled, label, hint }: { id: string; c
   );
 }
 
-const Authorization = ({ ok }: { ok: boolean }) => (
+export const Authorization = ({ ok }: { ok: boolean }) => (
   <span className={ok ? "text-green-700" : "text-orange-700"}>{ok ? "Oui" : "Non"}</span>
 );
 
@@ -330,7 +330,7 @@ export function ReferencesAdmin() {
   return (
     <div className="space-y-10">
       <p role="note" className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm">
-        Rien n&apos;apparaît sur le site sans l&apos;autorisation cochée. Tant qu&apos;aucun témoignage n&apos;est publié, la section Témoignages est masquée.
+        Rien n&apos;apparaît sur le site sans l&apos;autorisation cochée. Sans référence publiée, la page « Références » du site devient « Nos secteurs d&apos;intervention » et sort des moteurs de recherche ; sans témoignage publié, la section Témoignages est masquée.
       </p>
 
       <section aria-label="Références" className="space-y-3">

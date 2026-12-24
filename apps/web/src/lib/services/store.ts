@@ -1,6 +1,7 @@
 import { contactInfo, DEFAULT_WHATSAPP_MESSAGE } from "@/lib/content/site";
 import { DEFAULT_KEY_FIGURES, defaultIdentitySettings, defaultPublicPages } from "@/lib/content/public-profile";
 import type { EditorialVoice } from "@/lib/content/voice";
+import type { CaseStudyView } from "@/lib/types/references";
 import * as m from "@/lib/mock/business";
 import * as p from "@/lib/mock/prospects";
 import * as r from "@/lib/mock/references";
@@ -20,6 +21,7 @@ export const db = {
   blogPosts: structuredClone(m.blogPosts),
   references: structuredClone(r.references),
   testimonials: structuredClone(r.testimonials),
+  caseStudies: [] as CaseStudyView[],
   settings: {
     cabinetName: "MANGA PERFORMANCE",
     address: "Abidjan, Côte d'Ivoire",

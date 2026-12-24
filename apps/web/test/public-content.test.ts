@@ -46,7 +46,7 @@ describe("what counts as provided (recette B1)", () => {
     const pages = defaultPublicPages();
     pages.legalForm = "[À fournir par le client]";
     pages.host = "Hébergeur Exemple";
-    pages.services["tresorerie"]!.caseStudy = { client: "Client fictif", summary: "[À fournir par le client]" };
+    pages.services["tresorerie"]!.caseStudy = { client: "Client fictif", summary: "[À fournir par le client]", authorized: true };
     pages.services["tresorerie"]!.faq[0] = { question: "Une question ?", answer: "Une réponse." };
     pages.services["tresorerie"]!.faq[1] = { question: "Sans réponse ?", answer: "" };
     const profile = toPublicProfile({ ...contact, keyFigures: { experience: "12+", missions: "", sectors: "[À fournir par le client]" }, publicPages: pages });
@@ -65,7 +65,7 @@ describe("what counts as provided (recette B1)", () => {
     expect(profile.privacy.extra).toBeUndefined();
     expect(profile.about).toMatchObject({ scopeStatement: undefined, confidentiality: undefined });
     for (const f of profile.formulas) expect(f).toMatchObject({ price: undefined, scope: undefined, paymentTerms: undefined, exclusions: [] });
-    for (const s of services) {
+    for (const s of services.filter((x) => !x.draft)) {
       // The texts of the site stay as they were; what was never provided stays hidden.
       expect(profile.services[s.slug]).toEqual({ problem: s.problem, steps: s.approach, deliverables: s.deliverables, delay: undefined, clientInputs: [], limits: [], caseStudy: undefined, faq: [] });
     }
@@ -142,7 +142,7 @@ describe("editable public pages (lot B)", () => {
   });
 
   it("lets the chatbot speak from the settings, and never sends to an empty blog", () => {
-    const site: ChatSite = { voice: "nous", formulas: [], address: "Adresse saisie", phone: "+225 01", email: "contact@test.example", hasBlog: false };
+    const site: ChatSite = { voice: "nous", formulas: [], address: "Adresse saisie", phone: "+225 01", email: "contact@test.example", hasBlog: false, hasReferences: false, serviceSlugs: services.filter((s) => !s.draft).map((s) => s.slug) };
     expect(answerFor("quelle est votre adresse", site).text).toContain("Adresse saisie");
     expect(answerFor("votre email", site).text).toContain("contact@test.example");
     expect(answerFor("quels secteurs", site).text).toMatch(/^Nous intervenons/);
@@ -154,8 +154,8 @@ describe("editable public pages (lot B)", () => {
   });
 
   it("keeps the blog out of the menu until an article is published", () => {
-    expect(publicNavFor(false).map((i) => i.href)).not.toContain("/blog");
-    expect(publicNavFor(true).map((i) => i.href)).toContain("/blog");
+    expect(publicNavFor({ hasBlog: false, hasReferences: false }).map((i) => i.href)).not.toContain("/blog");
+    expect(publicNavFor({ hasBlog: true, hasReferences: false }).map((i) => i.href)).toContain("/blog");
   });
 });
 
@@ -217,10 +217,10 @@ describe("key figures counter ends on the configured value (recette B5)", () => 
 });
 
 describe("service pages (recette B6)", () => {
-  it("gives each of the four pages its own title and description, within search-result limits", () => {
-    expect(services).toHaveLength(4);
-    expect(new Set(services.map((s) => s.title)).size).toBe(4);
-    expect(new Set(services.map((s) => s.seoDescription)).size).toBe(4);
+  it("gives each of the five pages its own title and description, within search-result limits", () => {
+    expect(services).toHaveLength(5);
+    expect(new Set(services.map((s) => s.title)).size).toBe(5);
+    expect(new Set(services.map((s) => s.seoDescription)).size).toBe(5);
     for (const s of services) {
       expect(s.seoDescription.length, s.slug).toBeGreaterThan(60);
       expect(s.seoDescription.length, s.slug).toBeLessThanOrEqual(160);
@@ -230,9 +230,10 @@ describe("service pages (recette B6)", () => {
 
   it("serves that metadata from the page, with a canonical address", async () => {
     vi.resetModules();
+    vi.doMock("next/server", async (original) => ({ ...(await original<object>()), connection: async () => undefined }));
     const { generateMetadata } = await import("@/app/(public)/services/[slug]/page");
     const seen = new Set<string>();
-    for (const s of services) {
+    for (const s of services.filter((x) => !x.draft)) {
       const meta = await generateMetadata({ params: Promise.resolve({ slug: s.slug }) });
       expect(meta.title).toEqual({ absolute: `${s.seoTitle} | MANGA PERFORMANCE` });
       expect(meta.description).toBe(s.seoDescription);
@@ -240,7 +241,10 @@ describe("service pages (recette B6)", () => {
       seen.add(`${meta.title}|${meta.description}`);
     }
     expect(seen.size).toBe(4);
-    expect(await generateMetadata({ params: Promise.resolve({ slug: "inconnu" }) })).toEqual({});
+    // An unknown page and a draft give the same answer: nothing says that the draft exists.
+    for (const slug of ["inconnu", "audit-controle-interne"]) {
+      expect(await generateMetadata({ params: Promise.resolve({ slug }) })).toEqual({ title: "Page introuvable", robots: { index: false } });
+    }
   });
 
   it("gives every service a deliverables preview, and links nowhere to the retired public demo", () => {

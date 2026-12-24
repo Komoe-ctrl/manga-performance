@@ -1,6 +1,6 @@
 "use server";
 
-import { referenceInputSchema, testimonialInputSchema, uploadRequestSchema } from "@manga/validation";
+import { caseStudyInputSchema, referenceInputSchema, testimonialInputSchema, uploadRequestSchema } from "@manga/validation";
 import { z } from "zod";
 import { getReferences } from "../references/instance";
 import { parseInput, runAdmin, runPublic } from "./result";
@@ -44,10 +44,29 @@ export async function deleteTestimonialAction(id: unknown) {
   });
 }
 
+export async function listCaseStudiesAction() {
+  return runAdmin(() => getReferences().listCaseStudies());
+}
+
+export async function saveCaseStudyAction(id: unknown, input: unknown) {
+  return runAdmin((admin) => getReferences().saveCaseStudy(parseInput(caseStudyInputSchema, input), admin.userId, optionalId(id)));
+}
+
+export async function deleteCaseStudyAction(id: unknown) {
+  return runAdmin(async (admin) => {
+    await getReferences().removeCaseStudy(parseInput(idSchema, id), admin.userId);
+    return { deleted: true };
+  });
+}
+
 // ---- public site: published and authorized content only, no session needed ----------
 
 export async function listPublicReferencesAction() {
   return runPublic(() => getReferences().listPublicReferences());
+}
+
+export async function listPublicCaseStudiesAction() {
+  return runPublic(() => getReferences().listPublicCaseStudies());
 }
 
 export async function listPublicTestimonialsAction() {

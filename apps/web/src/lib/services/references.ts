@@ -1,4 +1,5 @@
-import type { PublicReference, PublicTestimonial, ReferenceView, TestimonialView } from "@/lib/types/references";
+import { caseStudyIssue } from "@manga/validation";
+import type { CaseStudyView, PublicCaseStudy, PublicReference, PublicTestimonial, ReferenceView, TestimonialView } from "@/lib/types/references";
 import * as actions from "@/server/actions/references";
 import { ServiceError, USE_DB, unwrap } from "./data-source";
 import { db, latency, nextId } from "./store";
@@ -30,6 +31,8 @@ export type TestimonialDraft = {
   writtenAuthorization: boolean;
 };
 
+export type CaseStudyDraft = Omit<CaseStudyView, "id">;
+
 const invalid = (message: string, code = "VALIDATION") => new ServiceError(message, code);
 
 // ---- public site -----------------------------------------------------------------
@@ -51,6 +54,16 @@ export const listPublicTestimonials = (): Promise<PublicTestimonial[]> =>
         db.testimonials
           .filter((t) => t.published && t.writtenAuthorization && db.references.some((r) => r.id === t.referenceId && r.clientAuthorization))
           .map(({ id, quote, author, authorRole, company }) => ({ id, quote, author, authorRole, company })),
+      );
+
+export const listPublicCaseStudies = (): Promise<PublicCaseStudy[]> =>
+  USE_DB
+    ? unwrap(actions.listPublicCaseStudiesAction())
+    : latency(() =>
+        db.caseStudies
+          .filter((c) => c.published && c.writtenAuthorization)
+          .sort((a, b) => a.displayOrder - b.displayOrder)
+          .map(({ writtenAuthorization: _w, published: _p, displayOrder: _o, ...study }) => study),
       );
 
 // ---- back-office -----------------------------------------------------------------
@@ -134,6 +147,29 @@ export const deleteTestimonial = (id: string): Promise<void> =>
     ? unwrap(actions.deleteTestimonialAction(id)).then(() => undefined)
     : latency(() => {
         db.testimonials = db.testimonials.filter((t) => t.id !== id);
+      });
+
+export const listCaseStudies = (): Promise<CaseStudyView[]> => (USE_DB ? unwrap(actions.listCaseStudiesAction()) : latency(() => [...db.caseStudies].sort((a, b) => a.displayOrder - b.displayOrder)));
+
+export const saveCaseStudy = (id: string | null, draft: CaseStudyDraft): Promise<CaseStudyView> => {
+  if (USE_DB) return unwrap(actions.saveCaseStudyAction(id, draft));
+  return latency(() => {
+    const issue = draft.sector.trim() ? caseStudyIssue(draft) : "Le secteur est obligatoire.";
+    if (issue) throw invalid(issue);
+    const existing = id ? db.caseStudies.find((c) => c.id === id) : undefined;
+    if (id && !existing) throw invalid("Étude de cas introuvable.", "NOT_FOUND");
+    if (existing) return Object.assign(existing, draft);
+    const created: CaseStudyView = { id: nextId("cs-"), ...draft };
+    db.caseStudies.push(created);
+    return created;
+  });
+};
+
+export const deleteCaseStudy = (id: string): Promise<void> =>
+  USE_DB
+    ? unwrap(actions.deleteCaseStudyAction(id)).then(() => undefined)
+    : latency(() => {
+        db.caseStudies = db.caseStudies.filter((c) => c.id !== id);
       });
 
 /**

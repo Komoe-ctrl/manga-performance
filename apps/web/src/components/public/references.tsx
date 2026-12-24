@@ -2,7 +2,7 @@
 
 import { Quote } from "lucide-react";
 import { useAsync } from "@/lib/hooks/use-async";
-import { listPublicReferences, listPublicTestimonials } from "@/lib/services";
+import { listPublicCaseStudies, listPublicReferences, listPublicTestimonials } from "@/lib/services";
 import type { PublicReference } from "@/lib/types/references";
 import { MoreLink } from "@/components/shared/more-link";
 import { Section } from "./section";
@@ -51,22 +51,11 @@ export function TrustedBySection() {
 }
 
 /** Page /references : les références publiées. */
-export function ReferencesGrid() {
-  const references = useAsync(listPublicReferences);
-  if (references.status !== "success") return null;
-  if (references.data.length === 0) {
-    return (
-      <Section>
-        <p className="max-w-xl text-muted-foreground">
-          Vous voulez savoir comment nous accompagnons les entreprises de votre secteur ? <MoreLink href="/contact">Parlons de votre projet</MoreLink>
-        </p>
-      </Section>
-    );
-  }
+export function ReferencesGrid({ references }: { references: PublicReference[] }) {
   return (
     <Section title="Ils nous font confiance">
       <div className="grid gap-4 md:grid-cols-3">
-        {references.data.map((r) => (
+        {references.map((r) => (
           <article key={r.id} className="card-lift flex flex-col rounded-xl border border-border bg-background p-4">
             <div className="flex h-16 items-center">
               <ExternalLink reference={r}>
@@ -75,6 +64,39 @@ export function ReferencesGrid() {
             </div>
             <p className="mt-3 text-xs font-medium text-warning">{r.sector}</p>
             <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>
+          </article>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/** Page /references : études de cas. Un champ vide n'a pas de rubrique ; un résultat est suivi de sa source. */
+export function CaseStudiesSection() {
+  const studies = useAsync(listPublicCaseStudies);
+  if (studies.status !== "success" || studies.data.length === 0) return null;
+  return (
+    <Section title="Études de cas">
+      <div className="space-y-4">
+        {studies.data.map((c) => (
+          <article key={c.id} className="rounded-xl border border-border bg-background p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-bold text-primary">{[c.sector, c.size].filter(Boolean).join(" · ")}</h3>
+              {c.anonymized && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Client anonymisé</span>}
+            </div>
+            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+              {([["Contexte", c.context], ["Problème", c.problem], ["Méthode", c.method], ["Livrable", c.deliverable], ["Résultats", c.results]] as const).map(([label, value]) =>
+                value ? (
+                  <div key={label}>
+                    <dt className="font-semibold text-primary">{label}</dt>
+                    <dd className="mt-0.5 whitespace-pre-line text-muted-foreground">
+                      {value}
+                      {label === "Résultats" && <span className="mt-1 block text-xs">Source : {c.resultsSource}</span>}
+                    </dd>
+                  </div>
+                ) : null,
+              )}
+            </dl>
           </article>
         ))}
       </div>

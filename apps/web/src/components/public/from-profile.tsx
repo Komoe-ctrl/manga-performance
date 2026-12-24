@@ -1,7 +1,7 @@
 import { Suspense, cache } from "react";
 import { connection } from "next/server";
 import { fallbackProfile, type PublicProfile } from "@/lib/content/public-profile";
-import { getPublicProfile, publishedPosts } from "@/lib/services";
+import { getPublicProfile, listPublicReferences, publishedPosts } from "@/lib/services";
 
 /*
  * Contenu édité dans l'admin, lu à chaque visite et écrit dans le HTML envoyé par le serveur : les moteurs de recherche
@@ -17,6 +17,12 @@ export const readPublicProfile = cache(async (): Promise<PublicProfile> => {
 export const readPublishedPosts = cache(async () => {
   await connection();
   return publishedPosts().catch(() => null);
+});
+
+/** `null` si la lecture échoue. */
+export const readPublicReferences = cache(async () => {
+  await connection();
+  return listPublicReferences().catch(() => null);
 });
 
 type Render = (profile: PublicProfile) => React.ReactNode;

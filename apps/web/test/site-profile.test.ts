@@ -63,7 +63,7 @@ describe("the public profile (recette B1 and B5)", () => {
     const pages = defaultPublicPages();
     pages.legalForm = "[À fournir par le client]";
     pages.host = "Hébergeur Exemple";
-    pages.services["maitrise-des-couts"] = { ...pages.services["maitrise-des-couts"]!, caseStudy: { client: "Client fictif", summary: "Un résumé." }, faq: [{ question: "Une question ?", answer: "Une réponse." }, { question: "", answer: "" }] };
+    pages.services["maitrise-des-couts"] = { ...pages.services["maitrise-des-couts"]!, caseStudy: { client: "Client fictif", summary: "Un résumé.", authorized: true }, faq: [{ question: "Une question ?", answer: "Une réponse." }, { question: "", answer: "" }] };
     expect(await crm.saveSettingsAction(settings({ publicPages: pages }))).toMatchObject({ ok: true });
 
     actAs(null);

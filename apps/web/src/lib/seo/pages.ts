@@ -28,7 +28,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   },
   "/services": {
     title: "Services de contrôle de gestion et d'audit",
-    description: "Quatre missions pour reprendre la main sur vos chiffres : business plan bancable, tableaux de bord KPI, pilotage de la trésorerie et maîtrise des coûts.",
+    description: "Des missions pour reprendre la main sur vos chiffres : business plan bancable, tableaux de bord KPI, pilotage de la trésorerie et maîtrise des coûts.",
     crumb: "Services",
   },
   ...Object.fromEntries(
@@ -59,6 +59,13 @@ export const PAGE_SEO: Record<string, PageSeo> = {
     description: "Comment MANGA PERFORMANCE utilise les données transmises par le formulaire de contact, la newsletter et le chatbot, et comment demander leur suppression.",
     crumb: "Politique de confidentialité",
   },
+};
+
+/** Page /references tant qu'aucune référence n'est publiée : elle n'en annonce pas. */
+export const SECTORS_SEO: PageSeo = {
+  title: "Secteurs d'intervention et méthode",
+  description: "Les secteurs dans lesquels MANGA PERFORMANCE intervient en Côte d'Ivoire et le déroulement d'une mission, du cadrage à l'accompagnement de vos équipes.",
+  crumb: "Secteurs d'intervention",
 };
 
 export const fullTitle = (title: string): string => `${title} | ${BRAND}`;

@@ -26,6 +26,9 @@ export interface ChatSite extends Pick<PublicProfile, "voice" | "formulas"> {
   phone?: string;
   email?: string;
   hasBlog: boolean;
+  hasReferences: boolean;
+  /** Services publiés. */
+  serviceSlugs: string[];
 }
 
 interface Entry {
@@ -85,18 +88,18 @@ const KB: Entry[] = [
   {
     id: "cabinet",
     k: [[/cabinet|presentation|qui est|qui etes|diakite|manga|experience|parcours|diplome|\bmba\b|expert|competence/, 2]],
-    answer: () => ({
+    answer: ({ hasReferences }) => ({
       text: "MANGA PERFORMANCE est le cabinet de Diakité Manga, consultant indépendant en audit, data analytique et contrôle de gestion, basé à Abidjan. Titulaire d'un MBA Audit & Contrôle de Gestion, avec plus de 10 ans d'expérience, il accompagne les dirigeants dans la maîtrise des coûts, le pilotage de la trésorerie et la décision basée sur les données.",
       links: [{ href: "/a-propos", label: "En savoir plus sur le cabinet" }],
-      chips: ["Nos références", "Nos services"],
+      chips: [...(hasReferences ? ["Nos références"] : []), "Nos services"],
     }),
   },
   {
     id: "services",
     k: [[/service|prestation|mission|propos|faites|offre|activite|domaine|\baide/, 1]],
-    answer: () => ({
-      text: "Nous accompagnons les entreprises sur quatre missions :",
-      links: services.map((s) => ({ href: `/services/${s.slug}`, label: s.title })),
+    answer: ({ serviceSlugs }) => ({
+      text: "Nous accompagnons les entreprises sur ces missions :",
+      links: services.filter((s) => serviceSlugs.includes(s.slug)).map((s) => ({ href: `/services/${s.slug}`, label: s.title })),
       chips: ["Comment ça se passe ?", "Tarifs"],
     }),
   },
@@ -130,9 +133,12 @@ const KB: Entry[] = [
   {
     id: "audit",
     k: [[/audit|controle interne|conformite|diagnostic|revue/, 3]],
-    answer: ({ hasBlog }) => ({
+    answer: ({ hasBlog, serviceSlugs }) => ({
       text: "L'audit fait partie de l'ADN du cabinet : diagnostic de vos processus et de vos chiffres, avec des recommandations concrètes. Parlons de votre contexte pour cadrer la mission.",
-      links: hasBlog ? [{ href: "/blog", label: "Nos articles sur l'audit" }] : undefined,
+      links: [
+        ...(serviceSlugs.includes("audit-controle-interne") ? [{ href: "/services/audit-controle-interne", label: "Voir la mission" }] : []),
+        ...(hasBlog ? [{ href: "/blog", label: "Nos articles sur l'audit" }] : []),
+      ],
       chips: ["Être recontacté", "Quels délais ?"],
     }),
   },
@@ -201,19 +207,19 @@ const KB: Entry[] = [
   {
     id: "secteurs",
     k: [[/secteur|hotel|clinique|restaura|industrie|\bbtp\b|commerce|pour qui|\btpe\b|\bpme\b|grande entreprise|taille|association/, 2]],
-    answer: ({ voice }) => ({
+    answer: ({ voice, hasReferences }) => ({
       text: voiceText("chatSectors", voice),
-      links: [{ href: "/references", label: "Voir nos références" }],
+      links: [{ href: "/references", label: hasReferences ? "Voir nos références" : "Voir nos secteurs d'intervention" }],
       chips: ["Nos services", "Être recontacté"],
     }),
   },
   {
     id: "references",
     k: [[/reference|temoignage|\bclients?\b|etude de cas|resultat|preuve/, 2]],
-    answer: () => ({
-      text: "Les références et témoignages de nos clients sont publiés avec leur accord, sur la page Références.",
-      links: [{ href: "/references", label: "Voir les références" }],
-    }),
+    answer: ({ hasReferences }) =>
+      hasReferences
+        ? { text: "Les références et témoignages de nos clients sont publiés avec leur accord, sur la page Références.", links: [{ href: "/references", label: "Voir les références" }] }
+        : { text: "Nous ne citons un client qu'avec son accord écrit, et aucune référence n'est publiée pour le moment. Voici nos secteurs d'intervention et notre méthode.", links: [{ href: "/references", label: "Voir nos secteurs d'intervention" }] },
   },
   {
     id: "zone",

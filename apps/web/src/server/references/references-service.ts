@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@manga/db";
-import type { ReferenceInput, TestimonialInput } from "@manga/validation";
-import type { PublicReference, PublicTestimonial, ReferenceView, TestimonialView } from "@/lib/types/references";
+import { caseStudyIssue, type CaseStudyInput, type ReferenceInput, type TestimonialInput } from "@manga/validation";
+import type { CaseStudyView, PublicCaseStudy, PublicReference, PublicTestimonial, ReferenceView, TestimonialView } from "@/lib/types/references";
 import { DomainError } from "../domain-error";
 import { createUploadService, type UploadTicket } from "../files/upload-service";
 import { recordAudit } from "../repositories/audit";
@@ -57,6 +57,8 @@ export function createReferencesService({ prisma, storage, publicBaseUrl, revali
     published: row.published,
     writtenAuthorization: row.writtenAuthorization,
   });
+
+  const toCaseStudy = ({ createdAt: _c, updatedAt: _u, deletedAt: _d, ...view }: Prisma.CaseStudyGetPayload<object>): CaseStudyView => view;
 
   return {
     // ---- back-office ----------------------------------------------------------------
@@ -164,6 +166,33 @@ export function createReferencesService({ prisma, storage, publicBaseUrl, revali
       if (existing.published) revalidate(REFERENCE_PATHS);
     },
 
+    async listCaseStudies(): Promise<CaseStudyView[]> {
+      const rows = await prisma.caseStudy.findMany({ where: { deletedAt: null }, orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }] });
+      return rows.map(toCaseStudy);
+    },
+
+    /** Creates (no `id`) or updates a case study. A draft may be incomplete; a published one may not. */
+    async saveCaseStudy(input: CaseStudyInput, actorId: string, id?: string): Promise<CaseStudyView> {
+      const existing = id ? await prisma.caseStudy.findFirst({ where: { id, deletedAt: null } }) : null;
+      if (id && !existing) throw new DomainError("NOT_FOUND", "Étude de cas introuvable.");
+      const issue = caseStudyIssue(input);
+      if (issue) throw new DomainError("VALIDATION", issue);
+
+      const row = existing ? await prisma.caseStudy.update({ where: { id: existing.id }, data: input }) : await prisma.caseStudy.create({ data: input });
+      const action = !existing ? "case_study.created" : input.published && !existing.published ? "case_study.published" : !input.published && existing.published ? "case_study.unpublished" : "case_study.updated";
+      await recordAudit(prisma, { actorId, action, entity: "CaseStudy", entityId: row.id, diff: { sector: row.sector, published: row.published, anonymized: row.anonymized, writtenAuthorization: row.writtenAuthorization } });
+      if (row.published || existing?.published) revalidate(REFERENCE_PATHS);
+      return toCaseStudy(row);
+    },
+
+    async removeCaseStudy(id: string, actorId: string): Promise<void> {
+      const existing = await prisma.caseStudy.findFirst({ where: { id, deletedAt: null } });
+      if (!existing) throw new DomainError("NOT_FOUND", "Étude de cas introuvable.");
+      await prisma.caseStudy.update({ where: { id }, data: { deletedAt: now(), published: false } });
+      await recordAudit(prisma, { actorId, action: "case_study.deleted", entity: "CaseStudy", entityId: id, diff: { sector: existing.sector } });
+      if (existing.published) revalidate(REFERENCE_PATHS);
+    },
+
     // ---- public site ----------------------------------------------------------------
 
     /** Published and authorized, in display order. */
@@ -175,6 +204,18 @@ export function createReferencesService({ prisma, storage, publicBaseUrl, revali
       return rows.map((row) => {
         const { id, name, sector, description, logoUrl, url } = toReference(row);
         return { id, name, sector, description, logoUrl, url };
+      });
+    },
+
+    /** Published, with the client's written permission. */
+    async listPublicCaseStudies(): Promise<PublicCaseStudy[]> {
+      const rows = await prisma.caseStudy.findMany({
+        where: { deletedAt: null, published: true, writtenAuthorization: true },
+        orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
+      });
+      return rows.map((row) => {
+        const { writtenAuthorization: _w, published: _p, displayOrder: _o, ...study } = toCaseStudy(row);
+        return study;
       });
     },
 

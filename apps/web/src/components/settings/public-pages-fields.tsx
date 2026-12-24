@@ -1,11 +1,17 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { ServiceBody } from "@/components/public/service-extras";
 import { MissingBadge } from "@/components/shared/missing-badge";
-import { formulas } from "@/lib/content/profile";
+import { useAsync } from "@/lib/hooks/use-async";
+import { getPublicFilesUrl } from "@/lib/services";
+import { formulas, sectors } from "@/lib/content/profile";
 import { isProvided } from "@/lib/content/provided";
-import { FAQ_SLOTS, PRIVACY_SECTIONS, defaultPublicPages, type FormulaContent, type PublicPages, type ServicePageContent } from "@/lib/content/public-profile";
+import { FAQ_SLOTS, PRIVACY_SECTIONS, defaultPublicPages, toPublicService, type FormulaContent, type PublicPages, type ServicePageContent } from "@/lib/content/public-profile";
 import { TBD, services } from "@/lib/content/site";
+import { ServicePreviewField } from "./service-preview-field";
 
 const LIST = "une ligne par élément";
 
@@ -44,6 +50,17 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/** Le contenu de la page tel que le public le verrait, y compris ce qui n'est pas encore enregistré. */
+function PagePreview({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-3 border-t border-border pt-3">
+      <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Masquer l'aperçu" : "Voir l'aperçu de la page"}</Button>
+      {open && <div className="rounded-lg border border-dashed border-border p-4">{children}</div>}
+    </div>
+  );
+}
+
 type FieldSpec<K extends string> = readonly [key: K, label: string, max: number, multiline?: boolean];
 
 function Fields<K extends string>({ prefix, specs, values, onChange }: { prefix: string; specs: readonly FieldSpec<K>[]; values: Record<K, string>; onChange: (key: K, value: string) => void }) {
@@ -69,9 +86,11 @@ const FORMULA_FIELDS = [
   ["deliverables", `Livrables (${LIST})`, 2000, true],
   ["price", "Prix indicatif ou fourchette (vide : « Sur devis »)", 120],
   ["paymentTerms", "Modalités de paiement", 500, true],
-  ["deadlines", "Délais", 300],
+  ["deadlines", "Délais de livraison", 300],
+  ["conditions", "Conditions d'intervention", 1000, true],
+  ["clientDuties", `Responsabilités du client (${LIST})`, 1000, true],
   ["revisions", "Nombre de révisions incluses", 200],
-  ["exclusions", `Exclusions (${LIST})`, 1000, true],
+  ["exclusions", `Limites, ce qui n'est pas inclus (${LIST})`, 1000, true],
 ] as const;
 
 const ABOUT_FIELDS = [
@@ -100,6 +119,8 @@ const PRIVACY_FIELDS = PRIVACY_SECTIONS.map(([key, title]) => [key, title, 3000,
 export function PublicPagesFields({ value, onChange }: { value: PublicPages; onChange: (next: PublicPages) => void }) {
   const set = (patch: Partial<PublicPages>) => onChange({ ...value, ...patch });
   const blank = defaultPublicPages();
+  const files = useAsync(getPublicFilesUrl);
+  const filesUrl = files.status === "success" ? files.data : undefined;
   const setService = (slug: string, patch: Partial<ServicePageContent>) =>
     set({ services: { ...value.services, [slug]: { ...(value.services[slug] ?? blank.services[slug]!), ...patch } } });
   const setFormula = (id: string, patch: Partial<FormulaContent>) =>
@@ -107,16 +128,30 @@ export function PublicPagesFields({ value, onChange }: { value: PublicPages; onC
 
   return (
     <>
-      {services.map(({ slug, title }) => {
+      {services.map(({ slug, title, draft }) => {
         const content = value.services[slug] ?? blank.services[slug]!;
         const faq = Array.from({ length: Math.max(FAQ_SLOTS, content.faq.length) }, (_, i) => content.faq[i] ?? { question: "", answer: "" });
         const setFaq = (index: number, patch: Partial<(typeof faq)[number]>) => setService(slug, { faq: faq.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
         return (
-          <Group key={slug} title={`Page « ${title} »`}>
+          <Group key={slug} title={`Page « ${title} »${draft && !content.published ? " (brouillon)" : ""}`}>
+            {draft && (
+              <label className="flex items-start gap-2 rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1A2B4A]" checked={content.published} onChange={(e) => setService(slug, { published: e.target.checked })} />
+                <span>
+                  <span className="font-medium">Texte validé : publier ce service sur le site</span>
+                  <span className="block text-xs text-muted-foreground">Tant que la case n&apos;est pas cochée, la page n&apos;existe pas pour le public. Relisez le texte proposé, en particulier ce qui n&apos;est pas inclus.</span>
+                </span>
+              </label>
+            )}
             <Fields prefix={slug} specs={SERVICE_FIELDS} values={content} onChange={(key, text) => setService(slug, { [key]: text })} />
-            <p className="pt-1 text-sm font-medium">Cas client anonymisé (affiché quand les deux champs sont remplis)</p>
+            <p className="pt-1 text-sm font-medium">Cas client (affiché quand les deux champs sont remplis et la case cochée)</p>
             <TextField id={`case-client-${slug}`} label="Cas client : client" value={content.caseStudy.client} max={120} onChange={(client) => setService(slug, { caseStudy: { ...content.caseStudy, client } })} />
             <TextField id={`case-summary-${slug}`} label="Cas client : résumé" value={content.caseStudy.summary} max={1000} multiline onChange={(summary) => setService(slug, { caseStudy: { ...content.caseStudy, summary } })} />
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1A2B4A]" checked={content.caseStudy.authorized} onChange={(e) => setService(slug, { caseStudy: { ...content.caseStudy, authorized: e.target.checked } })} />
+              Autorisation écrite du client obtenue pour ce cas
+            </label>
+            <ServicePreviewField slug={slug} value={content.preview} imageUrl={filesUrl === undefined ? undefined : toPublicService(content, filesUrl).previewImage} onChange={(preview) => setService(slug, { preview })} />
             <p className="pt-1 text-sm font-medium">Questions fréquentes (3 à 4, reprises par les moteurs de recherche)</p>
             {faq.map((item, i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-2">
@@ -124,6 +159,9 @@ export function PublicPagesFields({ value, onChange }: { value: PublicPages; onC
                 <TextField id={`faq-a-${slug}-${i}`} label={`Réponse ${i + 1}`} value={item.answer} max={1000} multiline onChange={(answer) => setFaq(i, { answer })} />
               </div>
             ))}
+            <PagePreview>
+              <ServiceBody slug={slug} title={title} service={toPublicService(content, filesUrl)} sectors={sectors} />
+            </PagePreview>
           </Group>
         );
       })}

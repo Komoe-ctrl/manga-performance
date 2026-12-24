@@ -20,6 +20,7 @@ l'admin.
 - [ ] Textes « Statut et périmètre » et « Confidentialité » de la page À propos
 - [ ] Adresse email professionnelle
 - [ ] Relecture des textes des quatre pages services
+- [ ] Validation du texte du nouveau service « Audit & Contrôle interne », en brouillon
 - [ ] Confirmation des informations déjà affichées
 - [ ] Un vrai message envoyé depuis le formulaire en ligne, et reçu
 
@@ -62,12 +63,16 @@ Où : **Paramètres → Pages publiques → Chiffres clés de l'accueil**
 
 ## 3. Pages services
 
-Où : **Paramètres → Pages publiques → Page « … »**. Les quatre pages ont les mêmes champs.
+Où : **Paramètres → Pages publiques → Page « … »**. Les cinq pages ont les mêmes champs. Le bouton « Voir l'aperçu de la
+page » montre le résultat avant d'enregistrer.
 
 - Business plan bancable
 - Tableaux de bord KPI
 - Pilotage de la trésorerie
 - Maîtrise des coûts
+- Audit & Contrôle interne : **en brouillon, invisible du public**. Tous ses textes sont une proposition générale. Relisez-les,
+  surtout « Ce qui n'est pas inclus » (ni audit légal des comptes, ni certification), puis cochez « Texte validé : publier ce
+  service sur le site ». Priorité 1.
 
 | À fournir, pour chaque page | Champ | Format | Priorité |
 | --- | --- | --- | --- |
@@ -76,11 +81,18 @@ Où : **Paramètres → Pages publiques → Page « … »**. Les quatre pages o
 | Documents que le client doit préparer | Informations attendues du client | Une ligne par élément | 2 |
 | Ce que la prestation ne couvre pas | Ce qui n'est pas inclus | Une ligne par élément | 2 |
 | Questions fréquentes | Question et Réponse, 1 à 4 | 3 ou 4 questions, avec des réponses courtes | 2 |
-| Étude de cas anonymisée | Cas client : client, Cas client : résumé | Voir ci-dessous | 2 |
+| Image d'un vrai livrable, anonymisée. En attendant, la page montre un exemple signalé « Exemple illustratif — données fictives » | Exemple de livrable, « Données anonymisées et autorisées » | PNG ou JPG, sans nom, logo ni montant reconnaissable | 2 |
+| Cas client résumé | Cas client : client, Cas client : résumé, « Autorisation écrite du client obtenue pour ce cas » | Voir ci-dessous | 2 |
 
 ### Études de cas : trois à fournir
 
-Une étude de cas s'affiche sur la page du service concerné quand ses deux champs sont remplis.
+Deux emplacements existent :
+
+- **version complète** : **Marketing → Références → Études de cas**. Champs : secteur, taille, contexte, problème, méthode,
+  livrable, résultats, source ou justification du résultat. Elle s'affiche sur la page Références ;
+- **version courte** : sur la page du service concerné, quand ses deux champs sont remplis et l'autorisation cochée.
+
+Dans les deux cas, le site refuse de publier sans l'autorisation écrite du client, et un résultat sans sa source.
 
 - **Client** : une description sans nom, par exemple « Hôtel de taille moyenne, Abidjan ».
 - **Résumé** : la situation de départ, le travail réalisé, le résultat constaté. 1 000 caractères au plus.
@@ -99,9 +111,11 @@ Mensuel. Le nom, la durée et le résumé sont déjà affichés, à confirmer.
 | Ce que la formule couvre | Périmètre | Quelques phrases | 2 |
 | Ce que le client reçoit | Livrables | Une ligne par élément | 2 |
 | Conditions de paiement | Modalités de paiement | Acompte, solde, moyens acceptés | 2 |
-| Délais | Délais | Une phrase | 2 |
+| Délais | Délais de livraison | Une phrase | 2 |
+| Ce qu'il faut pour commencer | Conditions d'intervention | Quelques phrases | 2 |
+| Ce que le client doit faire ou fournir | Responsabilités du client | Une ligne par élément | 2 |
 | Révisions | Nombre de révisions incluses | Un nombre | 3 |
-| Ce qui est exclu | Exclusions | Une ligne par élément | 2 |
+| Ce qui n'est pas compris | Limites, ce qui n'est pas inclus | Une ligne par élément | 2 |
 
 ## 5. Page À propos
 
@@ -116,6 +130,9 @@ Où : **Paramètres → Pages publiques → Page « À propos »**
 ## 6. Références et témoignages
 
 Où : **Marketing → Références**
+
+Tant qu'aucune référence autorisée n'est publiée, la page s'appelle « Nos secteurs d'intervention », le menu affiche
+« Secteurs », et Google ne la propose pas.
 
 | À fournir | Champ | Format | Priorité |
 | --- | --- | --- | --- |
@@ -132,9 +149,9 @@ Où : **Marketing → Blog**. La rubrique reste invisible tant qu'aucun article 
 
 | À fournir | Champ | Format | Priorité |
 | --- | --- | --- | --- |
-| Trois premiers articles, un par catégorie : contrôle de gestion, data, audit | Titre, Extrait, contenu, Catégorie | Un sujet précis, tiré de questions réelles de clients | 2 |
+| Le texte des quatre articles créés en brouillon (tableau de bord de gestion, charges et marge, trésorerie sur 90 jours, contrôles internes). Le titre, le plan et les champs Google sont prêts, à relire | Contenu, Extrait | Remplacer chaque « [À compléter…] » : tant qu'il en reste un, l'article ne s'affiche pas | 2 |
 | Image de couverture | Couverture | PNG ou JPG dont vous avez les droits | 3 |
-| Titre et description pour Google | Meta title, Meta description | Environ 60 et 150 caractères | 2 |
+| Titre et description pour Google des articles suivants | Meta title, Meta description | Environ 60 et 150 caractères | 2 |
 
 ## 8. Mentions légales
 

@@ -82,6 +82,23 @@ export function SectorChips() {
   );
 }
 
+/** Étapes d'une mission, éditées dans l'admin. */
+export function MethodSteps({ steps }: { steps: PublicProfile["about"]["method"] }) {
+  return (
+    <ol className="space-y-3">
+      {steps.map((step, i) => (
+        <li key={step.title} className="flex items-start gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{i + 1}</span>
+          <span className="pt-0.5">
+            <strong className="text-primary">{step.title}</strong>
+            {step.text && <span className="text-muted-foreground"> : {step.text}</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** « Ce que vous obtenez », méthode, statut et confidentialité : édités dans l'admin, chaque bloc vide est masqué. */
 export function AboutDetails({ about }: { about: PublicProfile["about"] }) {
   return (
@@ -113,18 +130,8 @@ export function AboutDetails({ about }: { about: PublicProfile["about"] }) {
         </ol>
         {about.method.length > 0 && (
           <>
-            <p className="mt-8 font-semibold text-primary">Le déroulement d&apos;une mission, étape par étape :</p>
-            <ol className="mt-3 space-y-3">
-              {about.method.map((step, i) => (
-                <li key={step.title} className="flex items-start gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{i + 1}</span>
-                  <span className="pt-0.5">
-                    <strong className="text-primary">{step.title}</strong>
-                    {step.text && <span className="text-muted-foreground"> : {step.text}</span>}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <p className="mb-3 mt-8 font-semibold text-primary">Le déroulement d&apos;une mission, étape par étape :</p>
+            <MethodSteps steps={about.method} />
           </>
         )}
       </Section>
@@ -149,10 +156,12 @@ function FormulaDetails({ formula: f }: { formula: PublicFormula }) {
   const rows = [
     ["Périmètre", f.scope],
     ["Livrables", f.deliverables],
-    ["Délais", f.deadlines],
-    ["Paiement", f.paymentTerms],
+    ["Conditions d'intervention", f.conditions],
+    ["Ce que nous attendons de vous", f.clientDuties],
+    ["Délais de livraison", f.deadlines],
+    ["Modalités de paiement", f.paymentTerms],
     ["Révisions incluses", f.revisions],
-    ["Non inclus", f.exclusions],
+    ["Limites", f.exclusions],
   ] as const;
   const filled = rows.filter(([, value]) => value && value.length > 0);
   if (filled.length === 0) return null;
