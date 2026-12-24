@@ -6,8 +6,9 @@ describe("security headers", async () => {
   const headers = Object.fromEntries(rules[0]!.headers.map((h) => [h.key, h.value]));
 
   it("applies to every route", () => {
-    expect(rules).toHaveLength(1);
     expect(rules[0]!.source).toBe("/:path*");
+    // The other rules only deal with indexing: none may replace a security header.
+    for (const rule of rules.slice(1)) expect(rule.headers.map((h) => h.key)).toEqual(["X-Robots-Tag"]);
   });
 
   it("forbids framing and sniffing", () => {
