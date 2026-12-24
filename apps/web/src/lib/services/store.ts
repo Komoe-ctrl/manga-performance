@@ -1,5 +1,6 @@
 import { contactInfo, DEFAULT_WHATSAPP_MESSAGE } from "@/lib/content/site";
 import { DEFAULT_KEY_FIGURES, defaultIdentitySettings, defaultPublicPages } from "@/lib/content/public-profile";
+import type { EditorialVoice } from "@/lib/content/voice";
 import * as m from "@/lib/mock/business";
 import * as p from "@/lib/mock/prospects";
 import * as r from "@/lib/mock/references";
@@ -34,6 +35,7 @@ export const db = {
     keyFigures: { ...DEFAULT_KEY_FIGURES },
     publicPages: defaultPublicPages(),
     publicIdentity: defaultIdentitySettings(),
+    editorialVoice: "je" as EditorialVoice,
   },
   invoiceEvents: {} as Record<string, { label: string; at: string }[]>,
   subscribers: structuredClone(m.subscribers),

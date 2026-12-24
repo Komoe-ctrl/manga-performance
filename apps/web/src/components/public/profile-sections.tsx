@@ -3,7 +3,9 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { MoreLink } from "@/components/shared/more-link";
-import { consultant, formulas, keyMissions, problems, sectors } from "@/lib/content/profile";
+import { consultant, keyMissions, problems, sectors } from "@/lib/content/profile";
+import type { PublicFormula, PublicProfile } from "@/lib/content/public-profile";
+import { voiceText, type EditorialVoice } from "@/lib/content/voice";
 import { cn } from "@/lib/utils/cn";
 import { Section } from "./section";
 
@@ -24,9 +26,9 @@ export function ConsultantPhoto({ className, priority = false }: { className?: s
   );
 }
 
-export function ProblemChips() {
+export function ProblemChips({ voice }: { voice: EditorialVoice }) {
   return (
-    <Section title="Vous vous reconnaissez ?" intro="Les situations dans lesquelles les dirigeants me sollicitent le plus souvent.">
+    <Section title="Vous vous reconnaissez ?" intro={voiceText("problemsIntro", voice)}>
       <ul className="reveal flex flex-wrap gap-3">
         {problems.map((p) => (
           <li key={p} className="card-lift rounded-full border border-border bg-muted px-5 py-2.5 text-sm font-medium text-primary">
@@ -38,15 +40,15 @@ export function ProblemChips() {
   );
 }
 
-export function AboutTeaser() {
+export function AboutTeaser({ voice }: { voice: EditorialVoice }) {
   return (
     <Section tone="muted">
       <div className="reveal grid items-center gap-10 md:grid-cols-[auto_1fr]">
         <ConsultantPhoto className="mx-auto h-56 w-56 md:h-64 md:w-64" />
         <div>
-          <p className="text-sm font-semibold uppercase tracking-widest text-warning">Qui suis-je ?</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-warning">{voiceText("aboutTeaser", voice)}</p>
           <h2 className="mt-1 text-2xl font-bold text-primary md:text-3xl">{consultant.name}, {consultant.role.toLowerCase()}</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">{consultant.bio}</p>
+          <p className="mt-3 max-w-2xl text-muted-foreground">{voiceText("bio", voice)}</p>
           <blockquote className="mt-4 border-l-4 border-accent pl-4 italic text-primary">« {consultant.quote} »</blockquote>
           <MoreLink href="/a-propos" className="mt-6">Faire connaissance</MoreLink>
         </div>
@@ -81,14 +83,107 @@ export function SectorChips() {
   );
 }
 
-/** Formules d'accompagnement : pas de prix, devis sur mesure. */
-export function Formulas({ tone = "plain" }: { tone?: "plain" | "muted" }) {
+/** « Ce que vous obtenez », méthode, statut et confidentialité : édités dans l'admin, chaque bloc vide est masqué. */
+export function AboutDetails({ about }: { about: PublicProfile["about"] }) {
   return (
-    <Section title="Formules d'accompagnement" intro="Trois façons de travailler ensemble, chiffrées sur mesure selon votre entreprise." tone={tone}>
+    <>
+      {about.outcomes.length > 0 && (
+        <Section title="Ce que vous obtenez en travaillant avec MANGA PERFORMANCE">
+          <ul className="reveal grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {about.outcomes.map((item) => (
+              <li key={item} className="flex items-start gap-3 rounded-xl border border-border p-4 font-medium text-primary">
+                <Check className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden /> {item}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section title="Notre méthode d'intervention" tone="muted">
+        <ol className="reveal grid gap-4 md:grid-cols-3">
+          {[
+            ["Comprendre", "Cadrer votre activité, vos chiffres et vos enjeux."],
+            ["Mesurer", "Mettre en place des indicateurs fiables et utiles."],
+            ["Piloter", "Transmettre les outils et accompagner leur usage."],
+          ].map(([title, text]) => (
+            <li key={title} className="card-lift rounded-xl border border-border bg-background p-5">
+              <h3 className="font-bold text-primary">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ol>
+        {about.method.length > 0 && (
+          <>
+            <p className="mt-8 font-semibold text-primary">Le déroulement d&apos;une mission, étape par étape :</p>
+            <ol className="mt-3 space-y-3">
+              {about.method.map((step, i) => (
+                <li key={step.title} className="flex items-start gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{i + 1}</span>
+                  <span className="pt-0.5">
+                    <strong className="text-primary">{step.title}</strong>
+                    {step.text && <span className="text-muted-foreground"> : {step.text}</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </Section>
+
+      {about.scopeStatement && (
+        <Section title="Statut et périmètre d'intervention">
+          <p className="max-w-3xl whitespace-pre-line">{about.scopeStatement}</p>
+        </Section>
+      )}
+
+      {about.confidentiality && (
+        <Section title="Confidentialité">
+          <p className="max-w-3xl whitespace-pre-line">{about.confidentiality}</p>
+          <MoreLink href="/confidentialite" className="mt-4">Politique de confidentialité</MoreLink>
+        </Section>
+      )}
+    </>
+  );
+}
+
+function FormulaDetails({ formula: f }: { formula: PublicFormula }) {
+  const rows = [
+    ["Périmètre", f.scope],
+    ["Livrables", f.deliverables],
+    ["Délais", f.deadlines],
+    ["Paiement", f.paymentTerms],
+    ["Révisions incluses", f.revisions],
+    ["Non inclus", f.exclusions],
+  ] as const;
+  const filled = rows.filter(([, value]) => value && value.length > 0);
+  if (filled.length === 0) return null;
+  return (
+    <details className="group mt-4 text-sm">
+      <summary className="cursor-pointer list-none font-semibold text-primary [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="mr-1 inline-block transition-transform group-open:rotate-90">›</span>
+        Voir le détail
+      </summary>
+      <dl className="mt-3 space-y-3">
+        {filled.map(([label, value]) => (
+          <div key={label}>
+            <dt className="font-medium text-primary">{label}</dt>
+            {(typeof value === "string" ? [value] : (value ?? [])).map((line) => <dd key={line} className="whitespace-pre-line text-muted-foreground">{line}</dd>)}
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/** Formules d'accompagnement, éditées dans l'admin. Sans prix saisi par le client : « Sur devis ». */
+export function Formulas({ formulas, tone = "plain" }: { formulas: PublicFormula[]; tone?: "plain" | "muted" }) {
+  if (formulas.length === 0) return null;
+  return (
+    <Section title="Formules d'accompagnement" intro="Choisissez votre façon de travailler avec le cabinet, selon les besoins de votre entreprise." tone={tone}>
       <div className="reveal grid gap-4 md:grid-cols-3">
         {formulas.map((f) => (
           <article
-            key={f.name}
+            key={f.id}
             className={cn(
               "card-lift relative flex flex-col rounded-2xl border bg-background p-6",
               f.featured ? "border-accent shadow-lg shadow-accent/20" : "border-border",
@@ -98,11 +193,17 @@ export function Formulas({ tone = "plain" }: { tone?: "plain" | "muted" }) {
               <span className="absolute -top-3 left-6 rounded-full bg-accent px-3 py-0.5 text-xs font-bold text-accent-foreground">Le plus complet</span>
             )}
             <h3 className="text-lg font-bold text-primary">{f.name}</h3>
-            <p className="mt-1 text-3xl font-extrabold text-primary">{f.duration}</p>
-            <p className="mt-3 flex flex-1 items-start gap-2 text-sm text-muted-foreground">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {f.detail}
-            </p>
-            <Link href="/contact" className={buttonVariants({ variant: f.featured ? "accent" : "outline", className: "mt-6" })}>
+            {f.duration && <p className="mt-1 text-3xl font-extrabold text-primary">{f.duration}</p>}
+            <div className="flex-1">
+              {f.summary && (
+                <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {f.summary}
+                </p>
+              )}
+              <FormulaDetails formula={f} />
+            </div>
+            <p className="mt-4 font-semibold text-primary">{f.price ?? "Sur devis"}</p>
+            <Link href="/contact" className={buttonVariants({ variant: f.featured ? "accent" : "outline", className: "mt-4" })}>
               Demander un devis <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </article>

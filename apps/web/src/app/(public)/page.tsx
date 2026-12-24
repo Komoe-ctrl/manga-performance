@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { DiagnosticCta } from "@/components/public/cta";
+import { FromProfile } from "@/components/public/from-profile";
 import { LatestPosts } from "@/components/public/blog";
 import { NewsletterForm } from "@/components/public/newsletter-form";
 import { Marquee, HeroVisual } from "@/components/public/motion";
@@ -38,10 +39,8 @@ export default function HomePage() {
             <p className="rise mt-5 max-w-xl text-lg text-slate-200" style={{ "--i": 2 } as React.CSSProperties}>
               Audit, data et contrôle de gestion pour les PME et entreprises d&apos;Abidjan et de Côte d&apos;Ivoire.
             </p>
-            <div className="rise mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as React.CSSProperties}>
-              <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine pulse-ring" })}>
-                Prendre rendez-vous
-              </Link>
+            <div className="rise mt-8" style={{ "--i": 3 } as React.CSSProperties}>
+              <DiagnosticCta secondary="outlineLight" primaryClassName="btn-shine pulse-ring" />
             </div>
           </div>
           <div className="rise" style={{ "--i": 2 } as React.CSSProperties}>
@@ -54,7 +53,7 @@ export default function HomePage() {
         <Marquee items={SECTOR_ITEMS} />
       </div>
 
-      <ProblemChips />
+      <FromProfile>{({ voice }) => <ProblemChips voice={voice} />}</FromProfile>
 
       <Section title="Nos services">
         <div className="reveal grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -73,11 +72,15 @@ export default function HomePage() {
         <Marquee items={SKILL_ITEMS} reverse />
       </div>
 
-      <AboutTeaser />
-
-      <Formulas />
-
-      <KeyFigures />
+      <FromProfile>
+        {({ voice, formulas, keyFigures }) => (
+          <>
+            <AboutTeaser voice={voice} />
+            <Formulas formulas={formulas} />
+            <KeyFigures figures={keyFigures} />
+          </>
+        )}
+      </FromProfile>
 
       <TrustedBySection />
 

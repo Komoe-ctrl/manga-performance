@@ -13,6 +13,9 @@ export const publicNav: NavItem[] = [
   { label: "Contact", href: "/contact" },
 ];
 
+/** La rubrique Blog n'existe pour le public que si un article est publié. */
+export const publicNavFor = (hasBlog: boolean): NavItem[] => publicNav.filter((item) => hasBlog || item.href !== "/blog");
+
 export const adminNav: NavItem[] = [
   { label: "Tableau de bord", href: "/admin" },
   {

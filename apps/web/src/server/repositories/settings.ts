@@ -1,7 +1,7 @@
 import { settingsSchema, type Settings } from "@manga/validation";
 import type { PrismaClient } from "@manga/db";
 import { contactInfo, DEFAULT_WHATSAPP_MESSAGE } from "@/lib/content/site";
-import { DEFAULT_KEY_FIGURES, defaultIdentitySettings, defaultPublicPages } from "@/lib/content/public-profile";
+import { DEFAULT_KEY_FIGURES, defaultIdentitySettings, defaultPublicPages, withDefaults } from "@/lib/content/public-profile";
 
 const KEY = "cabinet";
 
@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keyFigures: DEFAULT_KEY_FIGURES,
   publicPages: defaultPublicPages(),
   publicIdentity: defaultIdentitySettings(),
+  editorialVoice: "je",
 };
 
 /** Cabinet settings: one JSON value, validated by zod on the way in and out. */
@@ -30,7 +31,7 @@ export function createSettingsRepository(prisma: PrismaClient) {
   return {
     async get(): Promise<Settings> {
       const row = await prisma.setting.findUnique({ where: { key: KEY } });
-      const parsed = settingsSchema.safeParse({ ...DEFAULT_SETTINGS, ...(row?.value as object) });
+      const parsed = settingsSchema.safeParse(withDefaults(DEFAULT_SETTINGS, row?.value));
       return parsed.success ? parsed.data : DEFAULT_SETTINGS;
     },
 

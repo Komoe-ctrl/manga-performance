@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Breadcrumb, PersonData } from "@/components/public/structured-data";
 import { Section } from "@/components/public/section";
-import { ConsultantPhoto, Formulas, KeyMissions, ProblemChips, SectorChips } from "@/components/public/profile-sections";
-import { buttonVariants } from "@/components/ui/button";
-import { contactInfo } from "@/lib/content/site";
+import { AboutDetails, ConsultantPhoto, Formulas, KeyMissions, ProblemChips, SectorChips } from "@/components/public/profile-sections";
+import { DiagnosticCta } from "@/components/public/cta";
+import { FromProfile } from "@/components/public/from-profile";
 import { consultant, tagline } from "@/lib/content/profile";
-import Link from "next/link";
+import { voiceText } from "@/lib/content/voice";
 import { pageMetadata } from "@/lib/seo/pages";
 
 export const metadata: Metadata = pageMetadata("/a-propos");
@@ -25,7 +25,7 @@ export default function Page() {
             <p className="rise text-sm font-semibold uppercase tracking-widest text-accent">Consultant</p>
             <h1 className="rise mt-2 text-4xl font-extrabold md:text-5xl" style={{ "--i": 1 } as React.CSSProperties}>{consultant.name}</h1>
             <p className="rise mt-2 text-slate-300" style={{ "--i": 2 } as React.CSSProperties}>Audit · Data Analytique · Contrôle de Gestion</p>
-            <p className="rise mt-5 max-w-2xl text-lg text-slate-200" style={{ "--i": 3 } as React.CSSProperties}>{consultant.bio}</p>
+            <p className="rise mt-5 max-w-2xl text-lg text-slate-200" style={{ "--i": 3 } as React.CSSProperties}><FromProfile fallback={voiceText("bio", "je")}>{({ voice }) => voiceText("bio", voice)}</FromProfile></p>
             <blockquote className="rise mt-5 max-w-2xl border-l-4 border-accent pl-4 italic text-accent" style={{ "--i": 4 } as React.CSSProperties}>
               « {consultant.quote} »
             </blockquote>
@@ -46,41 +46,29 @@ export default function Page() {
         </ul>
       </Section>
 
-      <ProblemChips />
-
-      <Section title="Mes missions clés" tone="muted">
-        <div className="reveal"><KeyMissions /></div>
-      </Section>
-
-      <Section title="Secteurs d'intervention">
-        <div className="reveal"><SectorChips /></div>
-      </Section>
-
-      <Formulas tone="muted" />
-
-      <Section title="Ma façon de travailler">
-        <ol className="reveal grid gap-4 md:grid-cols-3">
-          {[
-            ["Comprendre", "Cadrer votre activité, vos chiffres et vos enjeux."],
-            ["Mesurer", "Mettre en place des indicateurs fiables et utiles."],
-            ["Piloter", "Transmettre les outils et accompagner leur usage."],
-          ].map(([t, d], i) => (
-            <li key={t} className="card-lift rounded-xl border border-border p-5">
-              <p className="text-sm font-semibold text-warning">Étape {i + 1}</p>
-              <h3 className="font-bold text-primary">{t}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{d}</p>
-            </li>
-          ))}
-        </ol>
-      </Section>
+      <FromProfile>
+        {({ voice, formulas, about }) => (
+          <>
+            <ProblemChips voice={voice} />
+            <Section title={voiceText("keyMissions", voice)} tone="muted">
+              <div className="reveal"><KeyMissions /></div>
+            </Section>
+            <Section title="Secteurs d'intervention">
+              <div className="reveal"><SectorChips /></div>
+            </Section>
+            <Formulas formulas={formulas} tone="muted" />
+            <AboutDetails about={about} />
+          </>
+        )}
+      </FromProfile>
 
       <Section>
         <div className="reveal rounded-2xl bg-primary p-8 text-center text-primary-foreground">
           <p className="font-heading text-2xl font-bold">{tagline}</p>
-          <p className="mt-2 text-slate-300">{contactInfo.phone} · {contactInfo.email}</p>
-          <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine mt-5" })}>
-            Prendre rendez-vous
-          </Link>
+          <FromProfile fallback={<p className="mt-2">&nbsp;</p>}>
+            {({ identity }) => <p className="mt-2 text-slate-300">{[identity.phone, identity.email].filter(Boolean).join(" · ")}</p>}
+          </FromProfile>
+          <DiagnosticCta secondary="outlineLight" className="mt-5 justify-center" primaryClassName="btn-shine" />
         </div>
       </Section>
     </>

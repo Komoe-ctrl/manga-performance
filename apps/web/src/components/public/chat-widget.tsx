@@ -9,8 +9,7 @@ import { z } from "zod";
 import { submitLead } from "@/lib/services";
 import { LeadGuardFields, useLeadGuard } from "./lead-guard";
 import { NEED_LABELS } from "@/lib/constants";
-import { answerFor, QUICK_QUESTIONS, type ChatAnswer } from "@/lib/content/chat-kb";
-import { useWhatsAppUrl } from "@/lib/hooks/use-whatsapp";
+import { answerFor, QUICK_QUESTIONS, type ChatAnswer, type ChatSite } from "@/lib/content/chat-kb";
 import type { Need } from "@/lib/types";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -160,8 +159,7 @@ function BotBubble({ m, onTyped, onClose, onAsk, onLeadDone }: { m: Msg; onTyped
   );
 }
 
-export function ChatWidget() {
-  const waLink = useWhatsAppUrl("Bonjour, je vous contacte depuis le site.");
+export function ChatWidget({ site }: { site: ChatSite }) {
   const [open, setOpen] = useState(false);
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -197,7 +195,7 @@ export function ChatWidget() {
     setBusy(true);
     setTimeout(() => {
       setTyping(false);
-      push({ from: "bot", fresh: true, ...answerFor(text, { waLink }) });
+      push({ from: "bot", fresh: true, ...answerFor(text, site) });
     }, 650);
   };
 

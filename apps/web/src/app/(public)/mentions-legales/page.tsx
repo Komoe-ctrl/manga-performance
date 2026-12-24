@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageIntro, Section } from "@/components/public/section";
-import { LegalInfo } from "@/components/public/legal-details";
-import { contactInfo } from "@/lib/content/site";
+import { FromProfile } from "@/components/public/from-profile";
+import { LegalNotice } from "@/components/public/legal-details";
 import { Breadcrumb } from "@/components/public/structured-data";
 import { pageMetadata } from "@/lib/seo/pages";
 
@@ -13,10 +13,8 @@ export default function Page() {
       <Breadcrumb path="/mentions-legales" />
       <PageIntro title="Mentions légales" />
       <Section>
-        <div className="max-w-2xl space-y-3 text-sm">
-          <p><strong>Éditeur :</strong> MANGA PERFORMANCE, Abidjan, Côte d&apos;Ivoire.</p>
-          <p><strong>Contact :</strong> <a href={`mailto:${contactInfo.email}`} className="underline">{contactInfo.email}</a> · {contactInfo.phone}</p>
-          <LegalInfo />
+        <div className="max-w-2xl space-y-8 text-sm">
+          <FromProfile>{(profile) => <LegalNotice profile={profile} />}</FromProfile>
         </div>
       </Section>
     </>

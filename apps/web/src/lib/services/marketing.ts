@@ -95,9 +95,28 @@ const toServerInput = (input: BlogDraft) => ({
   category: input.category,
   contentJson: (input.contentJson as Record<string, unknown> | undefined) ?? { type: "doc", content: [] },
   status: input.status,
+  coverKey: input.coverKey,
   metaTitle: input.seo.metaTitle,
   metaDescription: input.seo.metaDescription,
 });
+
+/**
+ * Couverture d'un article : `db` envoie le fichier au stockage public par URL présignée (le serveur relit et contrôle
+ * l'image à l'enregistrement). `mock` : aperçu local, aucun stockage.
+ */
+export async function uploadBlogCover(file: File): Promise<{ key: string; previewUrl: string }> {
+  const previewUrl = URL.createObjectURL(file);
+  if (!USE_DB) return { key: previewUrl, previewUrl };
+  const ticket = await unwrap(marketing.requestBlogCoverUploadAction({ filename: file.name, mimeType: file.type, sizeBytes: file.size }));
+  let response: Response;
+  try {
+    response = await fetch(ticket.uploadUrl, { method: "PUT", headers: ticket.headers, body: file });
+  } catch {
+    throw new ServiceError("Impossible d'envoyer l'image. Vérifiez votre connexion.", "NETWORK");
+  }
+  if (!response.ok) throw new ServiceError("L'envoi de l'image a échoué. Réessayez.", String(response.status));
+  return { key: ticket.key, previewUrl };
+}
 
 export const createBlogPost = (input: BlogDraft): Promise<BlogPost> =>
   USE_DB

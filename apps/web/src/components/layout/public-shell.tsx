@@ -1,14 +1,19 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { contactInfo, services } from "@/lib/content/site";
-import { publicNav } from "@/lib/nav";
+import { whatsAppUrl } from "@/lib/content/whatsapp";
+import { publicNavFor } from "@/lib/nav";
 import { tagline } from "@/lib/content/profile";
 import { buttonVariants } from "@/components/ui/button";
 import { PublicNav } from "./mobile-nav";
 import { BrandLockup, LogoFull } from "./logo";
 import { BackToTop } from "@/components/public/back-to-top";
 import { ChatWidget } from "@/components/public/chat-widget";
+import { EmailLink, PhoneLink } from "@/components/public/contact-links";
 import { CopyrightYear } from "@/components/public/copyright";
+import { DiagnosticCta } from "@/components/public/cta";
+import { FromProfile, readPublicProfile, readPublishedPosts } from "@/components/public/from-profile";
 import { Analytics, ManageCookies } from "@/components/public/analytics";
 import { SocialLinks } from "@/components/public/social-icons";
 import { WhatsAppFab } from "@/components/public/whatsapp";
@@ -21,6 +26,30 @@ function FooterTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
+const hasPublishedPosts = async () => ((await readPublishedPosts())?.length ?? 0) > 0;
+
+async function HeaderNav() {
+  return <PublicNav hasBlog={await hasPublishedPosts()} />;
+}
+
+const FooterNav = ({ hasBlog }: { hasBlog: boolean }) => (
+  <ul className="space-y-1.5">
+    {publicNavFor(hasBlog).map((item) => (
+      <li key={item.href}><Link href={item.href} className="footer-link">{item.label}</Link></li>
+    ))}
+  </ul>
+);
+
+async function LiveFooterNav() {
+  return <FooterNav hasBlog={await hasPublishedPosts()} />;
+}
+
+async function Chat() {
+  const [{ identity, voice, formulas, whatsapp }, hasBlog] = await Promise.all([readPublicProfile(), hasPublishedPosts()]);
+  const { address, phone, email } = identity;
+  return <ChatWidget site={{ address, phone, email, voice, formulas, hasBlog, waLink: whatsAppUrl(whatsapp, "Bonjour, je vous contacte depuis le site.") }} />;
+}
+
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -30,7 +59,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <Link href="/" aria-label="MANGA PERFORMANCE — retour à l'accueil" className="shrink-0 transition-transform hover:scale-[1.03] active:scale-95">
             <BrandLockup />
           </Link>
-          <PublicNav />
+          <Suspense fallback={<PublicNav hasBlog={false} />}><HeaderNav /></Suspense>
         </div>
       </header>
       <main id="contenu" tabIndex={-1} className="flex-1">{children}</main>
@@ -45,9 +74,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <p className="font-heading text-2xl font-bold text-white md:text-3xl">Prêt à reprendre la main sur vos coûts ?</p>
               <p className="mt-1 text-slate-300">Échangeons 30 minutes sur votre situation, sans engagement.</p>
             </div>
-            <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine" })}>
-              Prendre rendez-vous <ArrowRight className="h-5 w-5" aria-hidden />
-            </Link>
+            <DiagnosticCta secondary="outlineLight" primaryClassName="btn-shine" />
           </div>
 
           <div className="grid gap-10 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
@@ -58,16 +85,12 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <p className="mt-4 max-w-xs leading-relaxed">
                 {tagline} Cabinet de conseil indépendant à Abidjan.
               </p>
-              <SocialLinks />
+              <FromProfile>{({ identity }) => <SocialLinks socialLinks={identity.socialLinks} />}</FromProfile>
             </div>
 
             <nav aria-label="Pages du site">
               <FooterTitle>Le cabinet</FooterTitle>
-              <ul className="space-y-1.5">
-                {publicNav.map((item) => (
-                  <li key={item.href}><Link href={item.href} className="footer-link">{item.label}</Link></li>
-                ))}
-              </ul>
+              <Suspense fallback={<FooterNav hasBlog={false} />}><LiveFooterNav /></Suspense>
             </nav>
 
             <nav aria-label="Nos services">
@@ -82,15 +105,15 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <div>
               <FooterTitle>Contact</FooterTitle>
               <ul className="space-y-2.5">
-                <li className="flex gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />{contactInfo.address}</li>
-                <li className="flex gap-2">
-                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-                  <a href={`tel:${contactInfo.phone.replace(/\s/g, "")}`} className="footer-link">{contactInfo.phone}</a>
-                </li>
-                <li className="flex gap-2">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-                  <a href={`mailto:${contactInfo.email}`} className="footer-link break-all">{contactInfo.email}</a>
-                </li>
+                <FromProfile>
+                  {({ identity }) => (
+                    <>
+                      <li className="flex gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />{identity.address}</li>
+                      {identity.phone && <li className="flex gap-2"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden /><PhoneLink identity={identity} className="footer-link" /></li>}
+                      {identity.email && <li className="flex gap-2"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden /><EmailLink identity={identity} className="footer-link break-all" /></li>}
+                    </>
+                  )}
+                </FromProfile>
                 <li className="text-xs text-slate-400">{contactInfo.hours}</li>
               </ul>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -112,7 +135,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       </footer>
 
       {/* Chatbot empilé au-dessus du bouton WhatsApp : pas de chevauchement */}
-      <ChatWidget />
+      <Suspense fallback={null}><Chat /></Suspense>
       <WhatsAppFab />
       <Analytics />
     </>

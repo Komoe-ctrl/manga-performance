@@ -24,14 +24,15 @@ test("every address of the sitemap answers, may be indexed, and has its own meta
     expect(html, url).toContain('<html lang="fr"');
 
     expect(all(html, /<(h1)[\s>]/g), `${url}: one h1`).toHaveLength(1);
-    const levels = all(html.slice(html.indexOf("<main")), /<h([1-6])[\s>]/g).map(Number);
+    // Content read on each visit is streamed after the footer in the raw HTML; the browser puts it back in <main>.
+    const levels = all(html.slice(html.indexOf("<main")).replace(/<footer[^]*?<\/footer>/, ""), /<h([1-6])[\s>]/g).map(Number);
     expect(levels[0], `${url}: starts with the h1`).toBe(1);
     levels.forEach((level, i) => expect(level - (levels[i - 1] ?? 0), `${url}: heading ${i} skips a level (${levels.join(",")})`).toBeLessThanOrEqual(1));
     expect(all(html, /(<img(?![^>]*\balt=)[^>]*>)/g), `${url}: images without alt`).toEqual([]);
 
     const canonical = all(html, /<link rel="canonical" href="([^"]+)"/g);
     expect(canonical.map((c) => c.replace(/\/$/, "")), url).toEqual([url.replace(/\/$/, "")]);
-    expect(all(html, /<meta property="og:image" content="([^"]+)"/g)[0], url).toMatch(new RegExp(`^${BASE_URL}/opengraph-image`));
+    expect(all(html, /<meta property="og:image" content="([^"]+)"/g)[0], url).toMatch(new URL(url).pathname.startsWith("/blog/") ? /\/(public\/blog\/|opengraph-image)/ : new RegExp(`^${BASE_URL}/opengraph-image`));
     titles.add(all(html, /<title>([^<]+)<\/title>/g)[0]!);
     descriptions.add(all(html, /<meta name="description" content="([^"]+)"/g)[0]!);
 

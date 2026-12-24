@@ -5,7 +5,6 @@ export const consultant = {
   role: "Consultant indépendant",
   photo: "/images/consultant.jpg",
   photoAlt: "Portrait de Diakité Manga, consultant en audit, data analytique et contrôle de gestion",
-  bio: "Consultant indépendant en Audit, Data Analytique et Contrôle de Gestion, j'accompagne les dirigeants dans la maîtrise des coûts, le pilotage de la trésorerie et la prise de décision basée sur les données.",
   quote: "La performance n'est pas un accident : elle résulte d'une gouvernance rigoureuse et de données fiables.",
 };
 
@@ -28,9 +27,9 @@ export const keyMissions = [
 
 export const sectors = ["PME & Startups", "Hôtels", "Restaurants & Bars", "Cliniques & Centres médicaux"];
 
-/** Formules d'accompagnement. Aucun prix affiché : devis sur mesure. */
-export const formulas = [
-  { name: "Diagnostic Express", duration: "5 jours", detail: "Audit flash + tableau de bord simplifié" },
-  { name: "Pilotage Complet", duration: "3 mois", detail: "Suivi mensuel + accompagnement", featured: true },
-  { name: "Abonnement Mensuel", duration: "12 mois", detail: "Reporting & alertes automatiques" },
+/** Formules d'accompagnement : textes d'origine, modifiables dans l'admin. Aucun prix ici : il est saisi par le client. */
+export const formulas: { id: string; name: string; duration: string; detail: string; featured?: boolean }[] = [
+  { id: "diagnostic-express", name: "Diagnostic Express", duration: "5 jours", detail: "Audit flash + tableau de bord simplifié" },
+  { id: "pilotage-complet", name: "Pilotage Complet", duration: "3 mois", detail: "Suivi mensuel + accompagnement", featured: true },
+  { id: "abonnement-mensuel", name: "Abonnement Mensuel", duration: "12 mois", detail: "Reporting & alertes automatiques" },
 ];

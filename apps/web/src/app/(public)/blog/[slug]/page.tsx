@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ArticleView } from "@/components/public/blog";
-import { ArticleBreadcrumb } from "@/components/public/structured-data";
 import { Section } from "@/components/public/section";
 import { buildMetadata } from "@/lib/seo/pages";
 import { USE_DB, getBlogPost, publishedPosts } from "@/lib/services";
@@ -37,7 +36,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   return (
     <Section>
-      <ArticleBreadcrumb slug={slug} />
       <div className="mx-auto max-w-3xl">
         <ArticleView slug={slug} />
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -67,7 +68,8 @@ export function NewsletterForm() {
         S&apos;inscrire
       </Button>
       <p className="basis-full text-xs opacity-80">
-        En vous inscrivant, vous acceptez de recevoir notre newsletter. Désinscription en un clic à tout moment.
+        En vous inscrivant, vous acceptez de recevoir notre newsletter. Désinscription en un clic à tout moment.{" "}
+        <Link href="/confidentialite" className="underline">Politique de confidentialité</Link>
       </p>
     </form>
   );

@@ -140,6 +140,8 @@ export interface BlogPost {
   /** TipTap document (source of truth, set when the article comes from the database). */
   contentJson?: unknown;
   coverImage?: string;
+  /** Édition seulement : clé d'une couverture qui vient d'être téléversée ; `null` = couverture retirée ; absente = inchangée. */
+  coverKey?: string | null;
   status: "brouillon" | "publie";
   publishedAt?: string;
   /** Dernière modification (`db` seulement) : date annoncée aux moteurs de recherche. */
