@@ -22,7 +22,7 @@ Le détail de l'architecture (autorisations, fichiers, exports, collecte) reste 
 | Purge des données expirées | Conforme | Voir ci-dessous |
 | API interne | Conforme | `/api/internal/*` répond 404 depuis Internet |
 | Ports ouverts | Conforme | 22, 80 et 443 seulement ; la base et le stockage ne sont pas exposés |
-| Connexion SSH | **À durcir** | Le compte `root` accepte encore un mot de passe |
+| Connexion SSH | Fait | Par clé uniquement depuis le 24/12/2026 (`/etc/ssh/sshd_config.d/00-manga-key-only.conf`) |
 
 ## Dépendances
 
@@ -74,7 +74,6 @@ En production, l'espace client est fermé par défaut (`infra/docker-compose.yml
 ## À faire
 
 1. Enregistrer le téléphone du consultant à sa prochaine connexion.
-2. Interdire la connexion SSH par mot de passe (la connexion par clé fonctionne).
-3. Copier les sauvegardes hors du serveur.
-4. Déclarer le webhook Brevo (`docs/deliverability.md`) : sans lui, une adresse invalide ou une plainte signalée par Brevo
+2. Copier les sauvegardes hors du serveur.
+3. Déclarer le webhook Brevo (`docs/deliverability.md`) : sans lui, une adresse invalide ou une plainte signalée par Brevo
    n'est pas reportée dans la liste d'exclusion.

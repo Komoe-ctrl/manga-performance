@@ -116,7 +116,7 @@ restaurée avec succès (43 tables, 182 lignes identiques).
 
 ## Autre point connu
 
-L'accès technique au serveur accepte encore un mot de passe en plus de la clé. Il est recommandé de n'autoriser que la clé.
+L'accès technique au serveur se fait uniquement par clé depuis le 24/12/2026 : une connexion par mot de passe est refusée.
 
 ## Limites de ce dossier
 
