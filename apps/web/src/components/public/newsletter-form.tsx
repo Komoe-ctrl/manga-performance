@@ -39,7 +39,7 @@ export function NewsletterForm() {
       noValidate
       onSubmit={handleSubmit(async ({ email }) => {
         try {
-          await subscribeNewsletter(email, guard.read());
+          await subscribeNewsletter(email, await guard.read());
         } catch (error) {
           guard.reset();
           toast.error(error instanceof Error ? error.message : "Inscription impossible, réessayez.");
@@ -58,13 +58,14 @@ export function NewsletterForm() {
             id="newsletter-email"
             type="email"
             autoComplete="email"
+            aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "newsletter-email-error" : undefined}
             {...register("email")}
           />
         </Field>
       </div>
       <LeadGuardFields guard={guard} />
-      <Button type="submit" variant="accent" disabled={isSubmitting}>
+      <Button type="submit" variant="accent" loading={isSubmitting}>
         S&apos;inscrire
       </Button>
       <p className="basis-full text-xs opacity-80">

@@ -37,7 +37,7 @@ export function SocialLinks({ socialLinks }: { socialLinks: PublicIdentity["soci
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${s.label} (s'ouvre dans un nouvel onglet)`}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-accent hover:text-accent-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-accent hover:text-accent-foreground"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">{ICONS[s.label]}</svg>
           </a>

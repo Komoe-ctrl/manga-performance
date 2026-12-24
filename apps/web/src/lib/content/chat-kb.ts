@@ -1,3 +1,4 @@
+import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
 import type { PublicProfile } from "@/lib/content/public-profile";
 import { contactInfo, services } from "@/lib/content/site";
 import { voiceText } from "@/lib/content/voice";
@@ -173,7 +174,7 @@ const KB: Entry[] = [
     id: "process",
     k: [[/comment ca|deroul|etapes?|processus|demarrer|commencer|premiere|fonctionne|marche/, 2]],
     answer: () => ({
-      text: "En général : 1) un échange pour comprendre votre besoin, 2) un cadrage et une proposition, 3) la réalisation avec points d'étape, 4) la remise des livrables et l'explication de leur usage. Vous suivez tout depuis votre espace client.",
+      text: `En général : 1) un échange pour comprendre votre besoin, 2) un cadrage et une proposition, 3) la réalisation avec points d'étape, 4) la remise des livrables et l'explication de leur usage.${CLIENT_PORTAL_ENABLED ? " Vous suivez tout depuis votre espace client." : ""}`,
       chips: ["Quels livrables ?", "Espace client", "Être recontacté"],
     }),
   },
@@ -181,14 +182,14 @@ const KB: Entry[] = [
     id: "livrables",
     k: [[/livrables?|format|\bpdf\b|fichier|rapport|document|recevoir/, 3]],
     answer: () => ({
-      text: "Selon la mission : rapports et synthèses en PDF, modèles et tableaux de bord en Excel, guides d'utilisation. Tout est publié dans votre espace client.",
+      text: `Selon la mission : rapports et synthèses en PDF, modèles et tableaux de bord en Excel, guides d'utilisation.${CLIENT_PORTAL_ENABLED ? " Tout est publié dans votre espace client." : ""}`,
       chips: ["Espace client", "Nos services"],
     }),
   },
   {
     id: "espace",
     k: [[/espace client|connexion|connect|login|mot de passe|\bacces\b|identifiant|\bcompte\b|inscri|se loguer/, 3]],
-    answer: () => ({
+    answer: () => !CLIENT_PORTAL_ENABLED ? { text: "L'espace client sera bientôt disponible.", chips: ["Être recontacté"] } : ({
       text: "Chaque client dispose d'un espace sécurisé pour retrouver ses livrables, échanger avec le consultant et recevoir des notifications. L'accès est créé par le cabinet : vous vous connectez avec votre email et votre mot de passe depuis la page de connexion. Pas encore d'accès ? Demandez-le à votre consultant.",
       links: [
         { href: "/espace-client/connexion", label: "Me connecter à mon espace" },

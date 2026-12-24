@@ -23,7 +23,7 @@ export const buttonVariants = cva(
         // Supprimer, désactiver, action risquée : toujours sobre jusqu'au survol.
         danger: "bg-danger/10 text-danger hover:bg-danger hover:text-white hover:shadow-md hover:shadow-danger/25 active:bg-danger/90",
       },
-      size: { sm: "h-8 px-4", md: "h-10 px-5", lg: "h-12 px-7 text-base", icon: "h-9 w-9 p-0" },
+      size: { sm: "h-8 px-4", md: "h-10 px-5 max-md:h-11", lg: "h-12 px-7 text-base", icon: "h-9 w-9 p-0" },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },

@@ -58,7 +58,7 @@ function LeadForm({ note, onDone }: { note?: string; onDone: () => void }) {
             need: v.need,
             message: note ? `Question posée au chatbot : ${note}` : undefined,
             consent: true, // notice shown below the form
-            ...guard.read(),
+            ...(await guard.read()),
           });
         } catch (error) {
           guard.reset();
@@ -70,10 +70,10 @@ function LeadForm({ note, onDone }: { note?: string; onDone: () => void }) {
       })}
     >
       <Field label="Nom *" htmlFor="chat-name" error={errors.name?.message}>
-        <Input id="chat-name" autoComplete="name" {...register("name")} />
+        <Input id="chat-name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name ? "chat-name-error" : undefined} {...register("name")} />
       </Field>
       <Field label="Email" htmlFor="chat-email" error={errors.email?.message}>
-        <Input id="chat-email" type="email" autoComplete="email" {...register("email")} />
+        <Input id="chat-email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "chat-email-error" : undefined} {...register("email")} />
       </Field>
       <Field label="Téléphone" htmlFor="chat-phone">
         <Input id="chat-phone" type="tel" autoComplete="tel" {...register("phone")} />
@@ -88,7 +88,7 @@ function LeadForm({ note, onDone }: { note?: string; onDone: () => void }) {
         En envoyant ce formulaire, vous acceptez le traitement de vos données selon la <a href="/confidentialite" className="underline">politique de confidentialité</a>.
       </p>
       {submitError && <p role="alert" className="text-xs text-danger">{submitError}</p>}
-      <Button type="submit" size="sm" disabled={isSubmitting}><Send className="h-4 w-4" aria-hidden /> Envoyer</Button>
+      <Button type="submit" disabled={isSubmitting}><Send className="h-4 w-4" aria-hidden /> Envoyer</Button>
     </form>
   );
 }
@@ -149,7 +149,7 @@ function BotBubble({ m, onTyped, onClose, onAsk, onLeadDone }: { m: Msg; onTyped
       {complete && m.chips && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {m.chips.map((c) => (
-            <button key={c} onClick={() => onAsk(c)} className="rounded-full border border-primary/30 bg-background px-2.5 py-1 text-xs hover:bg-accent">
+            <button key={c} onClick={() => onAsk(c)} className="rounded-full border border-primary/30 bg-background px-2.5 py-1 text-xs hover:bg-accent max-md:min-h-11 max-md:px-3.5">
               {c}
             </button>
           ))}
@@ -251,7 +251,7 @@ export function ChatWidget({ site }: { site: ChatSite }) {
           </div>
           <div role="group" aria-label="Choix rapides" className="flex flex-wrap gap-1.5 border-t border-border p-2">
             {QUICK_QUESTIONS.map((q) => (
-              <button key={q} onClick={() => ask(q)} disabled={typing || busy} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-muted disabled:opacity-50">
+              <button key={q} onClick={() => ask(q)} disabled={typing || busy} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-muted max-md:min-h-11 max-md:px-3.5 disabled:opacity-50">
                 {q}
               </button>
             ))}
@@ -274,9 +274,9 @@ export function ChatWidget({ site }: { site: ChatSite }) {
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Écrivez votre question…"
               autoComplete="off"
-              className="h-9 min-w-0 flex-1 rounded-md border border-border px-3 text-sm"
+              className="h-10 min-w-0 flex-1 rounded-md border border-border px-3 text-sm max-md:h-11 max-md:text-base"
             />
-            <Button type="submit" size="sm" aria-label="Envoyer" disabled={!draft.trim() || typing || busy}>
+            <Button type="submit" aria-label="Envoyer" disabled={!draft.trim() || typing || busy}>
               <Send className="h-4 w-4" aria-hidden />
             </Button>
           </form>

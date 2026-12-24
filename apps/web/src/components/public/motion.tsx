@@ -34,7 +34,7 @@ export function HeroVisual() {
           alt="Portrait de Diakité Manga, consultant en audit, data analytique et contrôle de gestion"
           width={636}
           height={724}
-          priority
+          preload
           sizes="(min-width: 768px) 420px, 90vw"
           className="h-full w-full object-cover object-top"
         />

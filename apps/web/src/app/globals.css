@@ -125,6 +125,7 @@ h3 {
 
 /* Lien secondaire « voir plus » : pastille avec flèche qui glisse au survol */
 .more-link { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1rem; border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); border-radius: 9999px; font-size: 0.875rem; font-weight: 500; color: var(--primary); transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
+@media (max-width: 767px) { a.more-link { min-height: 2.75rem; } }
 .more-link svg { transition: transform 0.2s ease; }
 .more-link:hover, .group:hover .more-link { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); box-shadow: 0 6px 16px -8px rgba(245, 183, 0, 0.9); }
 .more-link:hover svg, .group:hover .more-link svg { transform: translateX(4px); }

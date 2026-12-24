@@ -1,10 +1,13 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { BASE_URL } from "./env";
 
+let visitors = 0;
+
 /** A visitor's lead, sent the way the public forms send it (Cloudflare's test key accepts any token). */
 export async function sendLead(request: APIRequestContext, lead: { name: string; email: string; sector?: string }) {
   const response = await request.post("/api/leads", {
-    headers: { origin: BASE_URL },
+    // One address per visitor: the form accepts five messages an hour from the same one.
+    headers: { origin: BASE_URL, "x-forwarded-for": `198.51.100.${++visitors}` },
     data: {
       source: "site_formulaire",
       name: lead.name,

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { acceptInvitation, resetPassword } from "@/lib/services";
+import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -22,7 +23,7 @@ export function SetPasswordForm({ mode }: { mode: "invitation" | "reset" }) {
       <div className="space-y-4" role="status">
         <p className="text-sm">Votre mot de passe est enregistré. Vous pouvez maintenant vous connecter.</p>
         <div className="flex flex-col gap-2">
-          <Link href="/espace-client/connexion" className={buttonVariants({ size: "lg" })}>Espace client</Link>
+          {CLIENT_PORTAL_ENABLED && <Link href="/espace-client/connexion" className={buttonVariants({ size: "lg" })}>Espace client</Link>}
           <Link href="/admin/connexion" className={buttonVariants({ size: "lg", variant: "outline" })}>Back-office</Link>
         </div>
       </div>

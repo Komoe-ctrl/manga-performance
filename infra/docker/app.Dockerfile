@@ -25,6 +25,8 @@ ARG DATA_SOURCE=db
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 # "false" makes the consultant's two-factor authentication optional (mandatory by default).
 ARG REQUIRE_ADMIN_2FA=true
+# "false" closes the client space: no button on the site, "Bientôt disponible" on its pages.
+ARG CLIENT_PORTAL_ENABLED=true
 # Public address of the site. No default: the build stops when it is missing or fake (docs/seo.md).
 ARG SITE_URL
 ARG SITE_INDEXABLE=true
@@ -38,6 +40,7 @@ ARG S3_PUBLIC_URL=
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build pnpm db:generate \
     && DATA_SOURCE=${DATA_SOURCE} \
        REQUIRE_ADMIN_2FA=${REQUIRE_ADMIN_2FA} \
+       CLIENT_PORTAL_ENABLED=${CLIENT_PORTAL_ENABLED} \
        SITE_URL=${SITE_URL} \
        SITE_INDEXABLE=${SITE_INDEXABLE} \
        GOOGLE_SITE_VERIFICATION=${GOOGLE_SITE_VERIFICATION} \

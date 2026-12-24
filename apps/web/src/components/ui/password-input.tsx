@@ -18,7 +18,7 @@ export function PasswordInput({ className, ...props }: Omit<React.ComponentProps
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Masquer les caractères" : "Afficher les caractères"}
         aria-pressed={visible}
-        className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-md max-md:h-11 max-md:w-11 text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         {visible ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
       </button>

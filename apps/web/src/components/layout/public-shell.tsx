@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { contactInfo, services } from "@/lib/content/site";
 import { whatsAppUrl } from "@/lib/content/whatsapp";
+import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
 import { publicNavFor } from "@/lib/nav";
 import { tagline } from "@/lib/content/profile";
 import { buttonVariants } from "@/components/ui/button";
@@ -116,13 +117,16 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                 </FromProfile>
                 <li className="text-xs text-slate-400">{contactInfo.hours}</li>
               </ul>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Link href="/espace-client" className={buttonVariants({ variant: "outlineLight", size: "sm" })}>Espace client</Link>
-              </div>
+              {CLIENT_PORTAL_ENABLED && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Link href="/espace-client" className={buttonVariants({ variant: "outlineLight" })}>Espace client</Link>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 pr-16 text-xs xl:pr-0">
+            {/* Marge à droite : les boutons flottants ne doivent pas recouvrir cette ligne, la dernière de la page. */}
             <p>© <CopyrightYear /> MANGA PERFORMANCE — Tous droits réservés</p>
             <ul className="flex flex-wrap gap-x-5 gap-y-1">
               <li><Link href="/mentions-legales" className="footer-link">Mentions légales</Link></li>

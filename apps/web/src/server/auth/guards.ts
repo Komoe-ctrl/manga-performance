@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { isClientRole, isSessionTooOld, type AppRole, type ClientRole } from "@manga/core";
 import { REQUIRE_ADMIN_TWO_FACTOR } from "@/lib/auth/two-factor-policy";
+import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
 import { getPrisma } from "../db";
 import { getAuth } from "./instance";
 
@@ -79,8 +80,9 @@ export async function requireAdmin(
   return { ...session, role: "ADMIN" };
 }
 
-/** Same contract for the client space. The client must exist and not be soft-deleted. */
+/** Same contract for the client space. The space must be open; the client must exist and not be soft-deleted. */
 export async function requireClient(): Promise<ClientSession> {
+  if (!CLIENT_PORTAL_ENABLED) throw new AuthorizationError("FORBIDDEN");
   const session = await readSession();
   if (!session) throw new AuthorizationError("UNAUTHENTICATED");
   if (!isClientRole(session.role) || !session.clientId) throw new AuthorizationError("FORBIDDEN");

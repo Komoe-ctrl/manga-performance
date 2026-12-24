@@ -95,7 +95,7 @@ export function ClientLoginForm() {
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               aria-pressed={showPassword}
-              className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-md max-md:h-11 max-md:w-11 text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
             </button>
