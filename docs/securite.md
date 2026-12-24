@@ -13,7 +13,7 @@ Le détail de l'architecture (autorisations, fichiers, exports, collecte) reste 
 | HTTPS et HSTS | Conforme | `http://`, `http://www` et `https://www` renvoient en **une** redirection 301 vers `https://mangaperformance.com`. HSTS d'un an, sous-domaines compris |
 | En-têtes | Conforme | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` constatés en production ; `test/security-headers.test.ts` |
 | Mot de passe administrateur | Conforme | 10 caractères au minimum, haché en argon2id ; `test/login-security.test.ts` |
-| Double authentification de l'admin | Obligatoire par défaut ; **encore facultative en production** | `REQUIRE_ADMIN_2FA=true` à remettre à la mise en ligne du lot 1. Menu « Sécurité du compte » |
+| Double authentification de l'admin | Obligatoire en production depuis le 24/12/2026 | `REQUIRE_ADMIN_2FA=true`. Menu « Sécurité du compte » |
 | Tentatives de connexion | Conforme | Admin et espace client : compte bloqué 15 minutes après 5 échecs, limites par adresse IP et par email ; `test/login-security.test.ts` |
 | Anti-spam des formulaires | Conforme | Turnstile vérifié par le serveur, champ piège, 5 envois par heure et par adresse IP ; `test/leads.test.ts`, `test/newsletter.test.ts` |
 | Dépendances | Conforme | `pnpm audit` : 0 vulnérabilité (20 alertes avant correction : 2 critiques, 9 hautes, 9 modérées) |
@@ -73,7 +73,7 @@ En production, l'espace client est fermé par défaut (`infra/docker-compose.yml
 
 ## À faire
 
-1. Activer la double authentification du compte administrateur.
+1. Enregistrer le téléphone du consultant à sa prochaine connexion.
 2. Interdire la connexion SSH par mot de passe (la connexion par clé fonctionne).
 3. Copier les sauvegardes hors du serveur.
 4. Déclarer le webhook Brevo (`docs/deliverability.md`) : sans lui, une adresse invalide ou une plainte signalée par Brevo

@@ -143,27 +143,31 @@ Où : **Paramètres → Pages publiques → Mentions légales**
 | À fournir | Champ | Priorité |
 | --- | --- | --- |
 | Dénomination exacte, si elle diffère du nom du cabinet | Dénomination | 1 |
-| Forme juridique, et capital s'il y en a un | Forme juridique, capital | 1 |
+| Forme juridique | Forme juridique | 1 |
+| Capital, si le cabinet est une société | Capital (si société) | 1 |
 | Adresse de l'éditeur | Adresse de l'éditeur | 1 |
 | Numéro RCCM ou équivalent | Numéro RCCM | 1 |
-| Numéro de compte contribuable | Compte contribuable | 1 |
+| Numéro de compte contribuable | Compte contribuable (NCC) | 1 |
 | Personne responsable du contenu | Directeur ou responsable de la publication | 1 |
 | Hébergeur : nom, adresse et contact, à recopier depuis les mentions légales de Hostinger, qui héberge le serveur | Hébergeur : nom, adresse, contact | 1 |
 | Texte sur la propriété intellectuelle | Propriété intellectuelle | 2 |
+
+Tant que la forme juridique, le RCCM ou le NCC manque, le tableau de bord affiche « Mentions légales incomplètes ».
 
 ## 9. Politique de confidentialité
 
 Où : **Paramètres → Pages publiques → Politique de confidentialité**. Une rubrique vide n'est pas affichée.
 
-Le développeur ne rédige pas ce texte : il engage le cabinet. Il doit être fourni ou validé par le cabinet, avec un
-conseil. Priorité **1** pour toutes les rubriques. La colonne de droite décrit ce que le site fait réellement, pour aider
-la personne qui rédige.
+Les rubriques qui décrivent des faits sont **déjà remplies et affichées**, d'après ce que le site fait réellement. Trois
+rubriques juridiques restent à écrire par le cabinet ou son conseil, et sont masquées : **Responsable du traitement**,
+**Base légale de chaque traitement**, **Vos droits**. Faites relire l'ensemble, puis cochez « Politique validée » : l'alerte
+du tableau de bord disparaît. Priorité **1**.
 
 | Rubrique | Ce que fait le site |
 | --- | --- |
 | Responsable du traitement | Le cabinet, à désigner précisément |
 | Données collectées | Formulaire de contact : nom, email, téléphone, secteur, besoin, message. Assistant : nom, email ou téléphone, besoin, question posée. Newsletter : email. Espace client : nom, email, messages et fichiers échangés |
-| Finalités | À rédiger |
+| Finalités | Répondre aux demandes, envoyer la newsletter, fournir l'espace client, protéger le site |
 | Base légale | Le formulaire de contact demande un accord par une case à cocher. La newsletter demande une confirmation par email |
 | Durées de conservation | Inscription à la newsletter non confirmée : supprimée après 7 jours. Prospects perdus : durée à choisir (voir ci-dessous). Sauvegardes chiffrées : 30 jours |
 | Destinataires | Prestataires techniques : Hostinger (serveur), Brevo (envoi des emails), Cloudflare (protection contre les robots) |
@@ -174,7 +178,8 @@ la personne qui rédige.
 À décider en même temps :
 
 - [ ] **Durée de conservation des prospects perdus** : **Paramètres → Données personnelles**, un nombre de mois. Vide,
-  rien n'est effacé. Écrire la même durée dans la politique. Priorité 1.
+  rien n'est effacé. La durée choisie s'ajoute toute seule à la politique publiée. Priorité 1.
+- [ ] **Durée de conservation du journal d'activité**, qui contient des adresses IP : aucune limite aujourd'hui. Priorité 1.
 - [ ] **Formalités auprès de l'ARTCI** : à vérifier avec un conseil, pour le site, la newsletter et l'espace client. Priorité 1.
 
 ## 10. Facturation
@@ -203,6 +208,7 @@ La facture normalisée électronique (FNE) n'est pas reliée au site : vérifier
 ## 12. Accès et sécurité
 
 - [ ] Envoyer un vrai message depuis la page Contact, puis vérifier l'admin et la boîte email. Priorité 1.
-- [ ] Activer la double authentification : une fois connecté à l'admin, ouvrir `https://mangaperformance.com/admin/securite`. Priorité 1.
+- [ ] Installer une application d'authentification avant la prochaine connexion à l'admin : elle est désormais obligatoire. Garder les codes de secours en lieu sûr. Priorité 1.
+- [ ] Ouvrir un stockage de sauvegarde chez un autre fournisseur. Priorité 1.
 - [ ] Activer les sauvegardes automatiques du serveur dans Hostinger. Priorité 1.
 - [ ] Conserver la phrase secrète des sauvegardes ailleurs que sur le serveur : sans elle, une sauvegarde est inutilisable. Priorité 1.

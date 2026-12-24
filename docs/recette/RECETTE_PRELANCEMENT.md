@@ -55,7 +55,7 @@ que l'email arrive dans la boîte du consultant (regarder aussi les indésirable
 | 12 | Mentions légales, confidentialité | Informations de l'entreprise et texte juridique non fournis : les champs vides sont masqués | Majeure | Client | Ouvert | Admin, badge « Contenu manquant » |
 | 13 | Serveur | Le compte `root` accepte une connexion par mot de passe depuis Internet | Majeure | Développeur, avec l'accord du Client | Ouvert | Configuration SSH du serveur |
 | 14 | Sauvegardes | Stockées sur le même serveur que la base | Majeure | Client (option de l'hébergeur) | Ouvert | [`../securite.md`](../securite.md) |
-| 15 | Administration | Double authentification facultative, choix du propriétaire | Moyenne | Développeur | Corrigé dans le code, à activer à la mise en ligne | `docs/preuves/securite/02-double-authentification.md` |
+| 15 | Administration | Double authentification facultative, choix du propriétaire | Moyenne | Développeur | Corrigé, en ligne | `docs/preuves/securite/02-double-authentification.md` |
 | 16 | Emails | Webhook Brevo non déclaré : les rebonds et les plaintes ne reviennent pas dans l'application | Moyenne | Développeur, avec l'accord du Client | Ouvert | [`../deliverability.md`](../deliverability.md) |
 | 17 | Contact | Adresse publique `hotmail.com` : le domaine n'a pas encore de boîte de réception | Moyenne | Client | Ouvert | [`../email-domaine.md`](../email-domaine.md) |
 | 18 | Mesure d'audience | Aucun outil choisi, donc aucune mesure | Moyenne | Client | Ouvert | [`../seo.md`](../seo.md) |
