@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
+import { Breadcrumb, PersonData } from "@/components/public/structured-data";
 import { Section } from "@/components/public/section";
 import { ConsultantPhoto, Formulas, KeyMissions, ProblemChips, SectorChips } from "@/components/public/profile-sections";
 import { buttonVariants } from "@/components/ui/button";
 import { contactInfo } from "@/lib/content/site";
 import { consultant, tagline } from "@/lib/content/profile";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "À propos",
-  description: `${consultant.name}, consultant indépendant en audit, data analytique et contrôle de gestion à Abidjan. MBA Audit & Contrôle de Gestion, plus de 10 ans d'expérience.`,
-  openGraph: { title: "À propos | MANGA PERFORMANCE", type: "website", locale: "fr_FR" },
-};
+export const metadata: Metadata = pageMetadata("/a-propos");
 
 export default function Page() {
   return (
     <>
+      <Breadcrumb path="/a-propos" />
+      <PersonData />
       <div className="relative overflow-hidden bg-primary text-primary-foreground">
         <div className="hero-grid absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-[auto_1fr]">
@@ -78,7 +78,7 @@ export default function Page() {
         <div className="reveal rounded-2xl bg-primary p-8 text-center text-primary-foreground">
           <p className="font-heading text-2xl font-bold">{tagline}</p>
           <p className="mt-2 text-slate-300">{contactInfo.phone} · {contactInfo.email}</p>
-          <Link href="/contact" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine mt-5" })}>
+          <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine mt-5" })}>
             Prendre rendez-vous
           </Link>
         </div>

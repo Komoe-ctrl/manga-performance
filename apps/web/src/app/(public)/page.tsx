@@ -9,32 +9,13 @@ import { MoreLabel } from "@/components/shared/more-link";
 import { KeyFigures } from "@/components/public/key-figures";
 import { TrustedBySection } from "@/components/public/references";
 import { Section } from "@/components/public/section";
+import { OrganizationData } from "@/components/public/structured-data";
 import { AboutTeaser, Formulas, ProblemChips } from "@/components/public/profile-sections";
-import { consultant, sectors } from "@/lib/content/profile";
-import { contactInfo, socialLinks, services } from "@/lib/content/site";
+import { sectors } from "@/lib/content/profile";
+import { services } from "@/lib/content/site";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Audit, Data et Contrôle de Gestion à Abidjan",
-  description:
-    "Cabinet de conseil indépendant à Abidjan : business plan bancable, tableaux de bord KPI, trésorerie et maîtrise des coûts.",
-  openGraph: { title: "MANGA PERFORMANCE", description: "Vos coûts vous échappent ? Pilotez-les.", type: "website", locale: "fr_FR" },
-};
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: "MANGA PERFORMANCE",
-  description: "Cabinet de conseil en Audit, Data et Contrôle de Gestion",
-  address: { "@type": "PostalAddress", addressLocality: "Abidjan", addressCountry: "CI" },
-  telephone: contactInfo.phone,
-  image: "/images/consultant.jpg",
-  logo: "/images/logo.png",
-  founder: { "@type": "Person", name: consultant.name, jobTitle: consultant.role },
-  openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "08:00", closes: "18:00" }],
-  email: contactInfo.email,
-  sameAs: socialLinks.map((l) => l.href),
-  areaServed: "Côte d'Ivoire",
-};
+export const metadata: Metadata = pageMetadata("/");
 
 const HERO_WORDS = ["Audit", "Data Analytique", "Contrôle de gestion"];
 const SECTOR_ITEMS = sectors;
@@ -43,7 +24,7 @@ const SKILL_ITEMS = ["Business plan bancable", "Tableaux de bord KPI", "Trésore
 export default function HomePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <OrganizationData />
       <div className="relative overflow-hidden bg-primary text-primary-foreground">
         <div className="hero-grid absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 md:grid-cols-[1.3fr_1fr]">
@@ -58,7 +39,7 @@ export default function HomePage() {
               Audit, data et contrôle de gestion pour les PME et entreprises d&apos;Abidjan et de Côte d&apos;Ivoire.
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as React.CSSProperties}>
-              <Link href="/contact" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine pulse-ring" })}>
+              <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "btn-shine pulse-ring" })}>
                 Prendre rendez-vous
               </Link>
             </div>

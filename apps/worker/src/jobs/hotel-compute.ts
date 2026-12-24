@@ -34,7 +34,7 @@ export async function handleHotelCompute(job: { periodId: string }, deps: Pick<W
     try {
       const sent = await notifyConsultantOfHotelAlerts(deps.queue, {
         to: deps.env.ADMIN_NOTIFICATION_EMAIL,
-        appUrl: deps.env.APP_URL,
+        appUrl: deps.env.SITE_URL,
         periodId: job.periodId,
         version: outcome.version,
         context: outcome.context,

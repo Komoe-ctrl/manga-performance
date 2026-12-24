@@ -8,6 +8,6 @@ export function getAccountFlows(): AccountFlows {
   return createAccountFlows({
     prisma: getPrisma(),
     mailer: getAuthMailer(),
-    appUrl: getEnv().APP_URL,
+    appUrl: getEnv().SITE_URL,
   });
 }

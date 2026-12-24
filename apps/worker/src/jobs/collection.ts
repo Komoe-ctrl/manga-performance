@@ -44,7 +44,7 @@ export async function runReminders(deps: WorkerDeps): Promise<{ sent: number; sk
   let failed = 0;
   for (const periodId of await findPeriodReminderCandidates(deps.prisma, today, rules)) {
     try {
-      const outcome = await sendPeriodReminder({ prisma: deps.prisma, queue: deps.queue, periodId, appUrl: deps.env.APP_URL, today, now, rules, actorId: null, manual: false });
+      const outcome = await sendPeriodReminder({ prisma: deps.prisma, queue: deps.queue, periodId, appUrl: deps.env.SITE_URL, today, now, rules, actorId: null, manual: false });
       if (outcome.sent) sent++;
       else {
         skipped++;
@@ -79,7 +79,7 @@ export async function runWeeklyDigest(deps: WorkerDeps): Promise<{ sent: boolean
       email: {
         template: "collection-weekly-digest",
         to: deps.env.ADMIN_NOTIFICATION_EMAIL,
-        data: { weekOf, expected: digest.expected, received: digest.received, late: digest.late, rejected: digest.rejected, adminUrl: `${deps.env.APP_URL.replace(/\/$/, "")}/admin/collecte` },
+        data: { weekOf, expected: digest.expected, received: digest.received, late: digest.late, rejected: digest.rejected, adminUrl: `${deps.env.SITE_URL.replace(/\/$/, "")}/admin/collecte` },
       },
     },
     { dedupeKey: `collection-weekly:${weekOf}` },

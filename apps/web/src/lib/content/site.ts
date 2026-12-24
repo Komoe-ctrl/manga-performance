@@ -28,6 +28,8 @@ export interface ServiceContent {
   problem: string;
   approach: string[];
   deliverables: string[];
+  /** Titre pour les moteurs de recherche, sans le nom du cabinet. */
+  seoTitle: string;
   /** Description de la page pour les moteurs de recherche : propre à chaque service (≤ 160 caractères). */
   seoDescription: string;
   /** Onglet de la démo qui illustre ce service, quand il en existe un. */
@@ -43,6 +45,7 @@ export const services: ServiceContent[] = [
     problem: "Votre projet est solide, mais le dossier de financement ne rassure pas les banques : hypothèses floues, prévisions peu argumentées.",
     approach: ["Cadrage du projet et des hypothèses", "Modélisation financière sur 3 à 5 ans", "Relecture avec vous avant dépôt"],
     deliverables: ["Business plan rédigé (PDF)", "Modèle financier (Excel)", "Synthèse pour les financeurs"],
+    seoTitle: "Business plan bancable à Abidjan",
     seoDescription: "Business plan bancable à Abidjan : hypothèses argumentées, modèle financier sur 3 à 5 ans et synthèse pour convaincre banques et investisseurs.",
   },
   {
@@ -53,6 +56,7 @@ export const services: ServiceContent[] = [
     problem: "Vous décidez avec des chiffres arrivés trop tard, dispersés dans plusieurs fichiers.",
     approach: ["Choix des indicateurs avec la direction", "Consolidation des sources de données", "Mise en forme et formation à l'usage"],
     deliverables: ["Tableau de bord interactif", "Dictionnaire des indicateurs", "Guide d'utilisation"],
+    seoTitle: "Tableaux de bord KPI pour PME à Abidjan",
     seoDescription: "Tableaux de bord KPI sur mesure : indicateurs choisis avec la direction, données consolidées, dictionnaire des indicateurs et formation à l'usage.",
   },
   {
@@ -63,6 +67,7 @@ export const services: ServiceContent[] = [
     problem: "Votre activité est rentable sur le papier, mais la trésorerie est tendue en fin de mois.",
     approach: ["Diagnostic des flux actuels", "Plan de trésorerie glissant", "Scénarios et plan d'actions"],
     deliverables: ["Plan de trésorerie sur 12 mois (Excel)", "Note de recommandations"],
+    seoTitle: "Pilotage de la trésorerie de PME à Abidjan",
     seoDescription: "Pilotage de la trésorerie : diagnostic des flux, plan de trésorerie glissant sur 12 mois, scénarios et plan d'actions pour éviter les tensions de cash.",
   },
   {
@@ -73,7 +78,8 @@ export const services: ServiceContent[] = [
     problem: "Vos coûts vous échappent : écarts avec le budget, marges qui s'érodent sans cause identifiée.",
     approach: ["Cartographie des coûts et calcul du coût de revient", "Suivi budgétaire : mesure des écarts prévu / réalisé", "Plan de réduction priorisé"],
     deliverables: ["Rapport d'analyse des écarts", "Tableau de suivi budgétaire", "Plan d'actions chiffré"],
-    seoDescription: "Maîtrise des coûts : cartographie, coût de revient, suivi budgétaire (budget contre réalisé) et plan de réduction priorisé et chiffré.",
+    seoTitle: "Maîtrise des coûts d'entreprise à Abidjan",
+    seoDescription: "Maîtrise des coûts en entreprise : cartographie, coût de revient, suivi budgétaire (budget contre réalisé) et plan de réduction priorisé et chiffré.",
   },
 ];
 

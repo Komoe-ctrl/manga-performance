@@ -7,5 +7,5 @@ export async function GET(request: Request) {
   await connection();
   const token = new URL(request.url).searchParams.get("token") ?? "";
   const status = await getNewsletter().confirm(token);
-  return Response.redirect(new URL(`/newsletter/confirmation?status=${status}`, getEnv().APP_URL), 302);
+  return Response.redirect(new URL(`/newsletter/confirmation?status=${status}`, getEnv().SITE_URL), 302);
 }

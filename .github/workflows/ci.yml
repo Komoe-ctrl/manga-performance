@@ -55,6 +55,14 @@ jobs:
       - run: pnpm test
       - name: Build web
         run: pnpm build
+        env:
+          SITE_URL: https://mangaperformance.com
+      - name: A fake SITE_URL must stop the build
+        run: |
+          for url in "" https://www.manga-performance.example http://localhost:3000; do
+            if SITE_URL="$url" pnpm build > build.log 2>&1; then echo "The build accepted SITE_URL='$url'"; exit 1; fi
+            grep -q "SITE_URL" build.log || { cat build.log; exit 1; }
+          done
 
   scraper:
     runs-on: ubuntu-latest
@@ -128,6 +136,6 @@ jobs:
         run: docker compose -f infra/docker-compose.yml --env-file infra/.env.production.example config -q
       - name: Build the images (not pushed)
         run: |
-          docker build -f infra/docker/app.Dockerfile -t manga-app .
+          docker build -f infra/docker/app.Dockerfile --build-arg SITE_URL=https://mangaperformance.com -t manga-app .
           docker build -f infra/docker/scraper.Dockerfile -t manga-scraper .
           docker build -f infra/docker/backup.Dockerfile -t manga-backup .

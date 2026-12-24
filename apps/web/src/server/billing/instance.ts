@@ -9,6 +9,6 @@ export function getBilling(): InvoiceService {
     prisma: getPrisma(),
     // The queue starts on first use, so building the service never touches pg-boss.
     queue: { enqueueEmail: async (job, options) => (await getEnqueuer()).enqueueEmail(job, options) },
-    appUrl: getEnv().APP_URL,
+    appUrl: getEnv().SITE_URL,
   });
 }

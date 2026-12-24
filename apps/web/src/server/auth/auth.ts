@@ -20,7 +20,7 @@ function tooManyRequests(error: RateLimitError): APIError {
 
 export interface AuthDeps {
   prisma: PrismaClient;
-  env: Pick<Env, "APP_URL" | "BETTER_AUTH_SECRET">;
+  env: Pick<Env, "SITE_URL" | "BETTER_AUTH_SECRET">;
 }
 
 /**
@@ -37,9 +37,9 @@ export function createAuth({ prisma, env }: AuthDeps) {
 
   return betterAuth({
     appName: "Manga Performance",
-    baseURL: env.APP_URL,
+    baseURL: env.SITE_URL,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [env.APP_URL],
+    trustedOrigins: [env.SITE_URL],
     database: prismaAdapter(prisma, { provider: "postgresql" }),
 
     emailAndPassword: {

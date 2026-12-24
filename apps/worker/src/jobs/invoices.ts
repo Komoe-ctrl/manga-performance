@@ -29,7 +29,7 @@ export async function runPaymentReminders(
         prisma: deps.prisma,
         queue: deps.queue,
         invoiceId,
-        appUrl: deps.env.APP_URL,
+        appUrl: deps.env.SITE_URL,
         now,
         actorId: null,
         manual: false,

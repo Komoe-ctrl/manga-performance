@@ -4,16 +4,15 @@ import { PageIntro, Section } from "@/components/public/section";
 import { MoreLabel } from "@/components/shared/more-link";
 import { Formulas } from "@/components/public/profile-sections";
 import { services } from "@/lib/content/site";
+import { Breadcrumb } from "@/components/public/structured-data";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Services",
-  description: "Business plan bancable, tableaux de bord KPI, trésorerie, maîtrise des coûts.",
-  openGraph: { title: "Services | MANGA PERFORMANCE", type: "website", locale: "fr_FR" },
-};
+export const metadata: Metadata = pageMetadata("/services");
 
 export default function Page() {
   return (
     <>
+      <Breadcrumb path="/services" />
       <PageIntro title="Nos services" description="Quatre missions pour reprendre la main sur vos chiffres." />
       <Section>
         <div className="grid gap-4 md:grid-cols-2">

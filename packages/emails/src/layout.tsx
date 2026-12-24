@@ -35,8 +35,8 @@ export const COLORS = { navy: "#1a2b4a", gold: "#f5b700", text: "#1e293b", muted
 
 const fonts = "Helvetica, Arial, sans-serif";
 
-// Absolute URL: mail clients cannot resolve relative paths. No APP_URL, no logo (the name stays).
-const logoUrl = process.env.APP_URL ? `${process.env.APP_URL.replace(/\/$/, "")}/images/logo-mark.png` : null;
+// Absolute URL: mail clients cannot resolve relative paths. No SITE_URL, no logo (the name stays).
+const logoUrl = process.env.SITE_URL ? `${process.env.SITE_URL.replace(/\/$/, "")}/images/logo-mark.png` : null;
 
 export function Layout({
   preview,

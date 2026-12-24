@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
+import { Breadcrumb, OrganizationData } from "@/components/public/structured-data";
 import { ContactForm } from "@/components/public/contact-form";
 import { PageIntro, Section } from "@/components/public/section";
 import { contactInfo } from "@/lib/content/site";
 import { WhatsAppButton } from "@/components/public/whatsapp";
 import { buttonVariants } from "@/components/ui/button";
+import { pageMetadata } from "@/lib/seo/pages";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Contactez MANGA PERFORMANCE : formulaire, WhatsApp ou prise de rendez-vous.",
-  openGraph: { title: "Contact | MANGA PERFORMANCE", type: "website", locale: "fr_FR" },
-};
+export const metadata: Metadata = pageMetadata("/contact");
 
 export default function Page() {
   return (
     <>
+      <Breadcrumb path="/contact" />
+      <OrganizationData />
       <PageIntro title="Contact" description="Parlez-nous de votre besoin : réponse sous 24 h ouvrées." />
       <Section>
         <div className="grid gap-10 md:grid-cols-2">
@@ -38,7 +38,7 @@ export default function Page() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <a href={"tel:" + contactInfo.phone.replace(/\s/g, "")} className={buttonVariants({ variant: "primary", size: "sm" })}>Appeler maintenant</a>
-                  <a href={"mailto:" + contactInfo.email + "?subject=Demande%20de%20rendez-vous"} className={buttonVariants({ variant: "outline", size: "sm" })}>Proposer un créneau par email</a>
+                  <a data-analytics="appointment" href={"mailto:" + contactInfo.email + "?subject=Demande%20de%20rendez-vous"} className={buttonVariants({ variant: "outline", size: "sm" })}>Proposer un créneau par email</a>
                 </div>
                 <p className="text-xs text-muted-foreground">{contactInfo.hours}</p>
               </div>

@@ -11,7 +11,7 @@ const DATABASE = "manga_e2e";
 const ADMIN_URL = process.env.E2E_ADMIN_DATABASE_URL ?? "postgresql://manga:manga_dev_password@localhost:5434/postgres";
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? `postgresql://manga:manga_dev_password@localhost:5434/${DATABASE}`;
 const ADMIN_EMAIL = "admin-e2e@example.com";
-const APP_URL = "http://localhost:3100";
+const SITE_URL = "http://localhost:3100";
 
 // A brand-new database for every run: migrated, then seeded exactly as production would be.
 const admin = new pg.Client({ connectionString: ADMIN_URL });
@@ -21,7 +21,7 @@ await admin.query(`CREATE DATABASE ${DATABASE}`);
 await admin.end();
 
 const dbDir = resolve(here, "../../../packages/db");
-const env = { ...process.env, DATABASE_URL, ADMIN_NOTIFICATION_EMAIL: ADMIN_EMAIL, APP_URL };
+const env = { ...process.env, DATABASE_URL, ADMIN_NOTIFICATION_EMAIL: ADMIN_EMAIL, SITE_URL };
 execSync("npx --no-install prisma migrate deploy", { cwd: dbDir, env, stdio: "pipe" });
 const seeded = execSync("npx --no-install tsx prisma/seed.ts", { cwd: dbDir, env, encoding: "utf8" });
 

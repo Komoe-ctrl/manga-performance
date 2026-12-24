@@ -63,7 +63,7 @@ export async function runSequenceDispatch(deps: WorkerDeps): Promise<DispatchRes
     result.stopped++;
   };
 
-  const base = deps.env.APP_URL.replace(/\/$/, "");
+  const base = deps.env.SITE_URL.replace(/\/$/, "");
   const secret = deps.env.TRACKING_HMAC_SECRET;
 
   for (const enrollment of due) {

@@ -30,7 +30,7 @@ export async function runDailyDigest(deps: WorkerDeps): Promise<{ today: number;
     orderBy: { dueAt: "asc" },
   });
 
-  const base = deps.env.APP_URL.replace(/\/$/, "");
+  const base = deps.env.SITE_URL.replace(/\/$/, "");
   const item = (row: (typeof pending)[number]) => ({
     company: row.prospect.companyName,
     rule: row.rule,

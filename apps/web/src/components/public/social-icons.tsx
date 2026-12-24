@@ -1,4 +1,8 @@
-import { socialLinks } from "@/lib/content/site";
+"use client";
+
+import { defaultIdentity } from "@/lib/content/public-profile";
+import { useAsync } from "@/lib/hooks/use-async";
+import { getPublicProfile } from "@/lib/services";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -25,7 +29,11 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
+/** Réseaux renseignés dans l'admin (valeurs d'origine tant qu'ils ne sont pas chargés). */
 export function SocialLinks() {
+  const profile = useAsync(getPublicProfile);
+  const { socialLinks } = profile.status === "success" ? profile.data.identity : defaultIdentity();
+  if (socialLinks.length === 0) return null;
   return (
     <ul className="mt-2 flex gap-3">
       {socialLinks.map((s) => (

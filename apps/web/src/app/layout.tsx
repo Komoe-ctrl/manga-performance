@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { SessionProvider } from "@/lib/auth/session";
+import { BRAND, SHARE_IMAGE } from "@/lib/seo/pages";
+import { SITE_INDEXABLE, SITE_URL } from "@/lib/seo/site";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -9,10 +11,12 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 
 // TODO: à confirmer par le client — langue : français uniquement, ou aussi l'anglais ?
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  title: { default: "MANGA PERFORMANCE", template: "%s | MANGA PERFORMANCE" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: BRAND, template: `%s | ${BRAND}` },
   description: "Diakité Manga, consultant indépendant en Audit, Data Analytique et Contrôle de Gestion à Abidjan : optimisez vos coûts, pilotez votre performance.",
-  openGraph: { siteName: "MANGA PERFORMANCE", locale: "fr_FR", type: "website", images: [{ url: "/images/og.png", width: 1200, height: 630, alt: "MANGA PERFORMANCE — Audit, Data, Contrôle de gestion" }] },
+  openGraph: { siteName: BRAND, locale: "fr_FR", type: "website", images: [SHARE_IMAGE] },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
+  ...(SITE_INDEXABLE ? {} : { robots: { index: false, follow: false } }),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { USE_DB, submitLead } from "@/lib/services";
+import { trackEvent } from "@/lib/analytics/events";
 import { LeadGuardFields, useLeadGuard } from "./lead-guard";
 import { NEED_LABELS, SECTORS } from "@/lib/constants";
 import type { Need } from "@/lib/types";
@@ -78,6 +79,7 @@ export function ContactForm() {
           return;
         }
         guard.reset();
+        trackEvent("contact_form_sent");
         toast.success("Message envoyé");
         reset();
         setSent(true);

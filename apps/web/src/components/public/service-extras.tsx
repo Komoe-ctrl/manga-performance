@@ -1,7 +1,6 @@
 "use client";
 
 import { Quote } from "lucide-react";
-import { faqJsonLd } from "@/lib/content/public-profile";
 import { useAsync } from "@/lib/hooks/use-async";
 import { getPublicProfile } from "@/lib/services";
 
@@ -25,12 +24,11 @@ export function ServiceCaseStudy({ slug }: { slug: string }) {
   );
 }
 
-/** Foire aux questions avec ses données structurées (JSON-LD `FAQPage`) ; rien tant qu'aucune question n'est fournie. */
+/** Foire aux questions (ses données structurées sont dans `structured-data.tsx`) ; rien tant qu'aucune question n'est fournie. */
 export function ServiceFaq({ slug }: { slug: string }) {
   const profile = useAsync(getPublicProfile);
   const faq = profile.status === "success" ? (profile.data.services[slug]?.faq ?? []) : [];
-  const jsonLd = faqJsonLd(faq);
-  if (!jsonLd) return null;
+  if (faq.length === 0) return null;
   return (
     <section aria-labelledby={`faq-${slug}`}>
       <h2 id={`faq-${slug}`} className="text-xl font-bold text-primary">Questions fréquentes</h2>
@@ -45,8 +43,6 @@ export function ServiceFaq({ slug }: { slug: string }) {
           </details>
         ))}
       </div>
-      {/* `<` is escaped so that no answer can close the script tag. */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </section>
   );
 }

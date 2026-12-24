@@ -6,9 +6,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { PageIntro, Section } from "@/components/public/section";
 import { WhatsAppButton } from "@/components/public/whatsapp";
 import { ServiceCaseStudy, ServiceFaq } from "@/components/public/service-extras";
+import { Breadcrumb, ServiceData } from "@/components/public/structured-data";
 import { ServiceExample } from "@/components/public/service-example";
 import { sectors } from "@/lib/content/profile";
 import { services } from "@/lib/content/site";
+import { pageMetadata } from "@/lib/seo/pages";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -17,14 +19,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const s = services.find((x) => x.slug === slug);
-  if (!s) return {};
-  return {
-    // One title and one description per page (never the same text twice across the four services).
-    title: s.title,
-    description: s.seoDescription,
-    alternates: { canonical: `/services/${s.slug}` },
-    openGraph: { title: `${s.title} | MANGA PERFORMANCE`, description: s.seoDescription, type: "website", locale: "fr_FR", url: `/services/${s.slug}` },
-  };
+  // One title and one description per page (never the same text twice across the four services).
+  return s ? pageMetadata(`/services/${s.slug}`) : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
@@ -35,6 +31,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <>
+      <Breadcrumb path={`/services/${s.slug}`} />
+      <ServiceData slug={s.slug} />
       <PageIntro title={s.title} description={s.short} />
       <Section>
         <Link href="/services" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
@@ -85,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             <div className="rounded-xl border border-border bg-muted/40 p-6">
               <p className="font-bold text-primary">Parlons de votre besoin</p>
               <p className="mt-1 text-sm text-muted-foreground">Un échange de 30 minutes, sans engagement, pour cadrer la mission et son coût.</p>
-              <Link href="/contact" className={buttonVariants({ variant: "accent", size: "lg", className: "mt-4 w-full" })}>
+              <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "lg", className: "mt-4 w-full" })}>
                 Discuter de mon besoin
               </Link>
               <WhatsAppButton message={`Bonjour, je souhaite en savoir plus sur « ${s.title} ».`} className="mt-2 w-full" />

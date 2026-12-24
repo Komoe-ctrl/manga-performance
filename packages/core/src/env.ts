@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseSiteUrl, productionSiteUrlIssue } from "./site-url";
 
 const secret = z.string().min(32, "must be at least 32 characters");
 const nonEmpty = z.string().min(1);
@@ -13,7 +14,15 @@ export const envSchema = z.object({
 
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   BETTER_AUTH_SECRET: secret,
-  APP_URL: z.url(),
+  /** Public address of the site: an origin, without a trailing slash (see `site-url.ts`). */
+  SITE_URL: z.string().transform((value, ctx) => {
+    try {
+      return parseSiteUrl(value, { production: false });
+    } catch (error) {
+      ctx.addIssue({ code: "custom", message: error instanceof Error ? error.message : "invalid address" });
+      return z.NEVER;
+    }
+  }),
 
   EMAIL_PROVIDER: z.enum(["brevo", "resend"]).default("brevo"),
   BREVO_API_KEY: nonEmpty,
@@ -73,6 +82,8 @@ export function parseEnv(source: Record<string, string | undefined> = process.en
     if (TURNSTILE_TEST_SECRET.test(env.TURNSTILE_SECRET_KEY)) {
       placeholders.push("TURNSTILE_SECRET_KEY: Cloudflare test key is not allowed in production");
     }
+    const siteUrlIssue = productionSiteUrlIssue(env.SITE_URL);
+    if (siteUrlIssue) placeholders.push(`SITE_URL: ${siteUrlIssue}`);
     if (placeholders.length > 0) throw new EnvError(placeholders);
   }
   return env;
