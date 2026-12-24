@@ -1,6 +1,9 @@
 # Sécurité et confidentialité : état au pré-lancement
 
 Contrôles du lot C, faits le 24/12/2026 sur le code et sur le serveur de production (`https://mangaperformance.com`).
+> Le second audit (24/12/2026) a renforcé plusieurs de ces points. État à jour, contrôle par contrôle :
+> [`preuves/DOSSIER_PREUVES_SECURITE.md`](preuves/DOSSIER_PREUVES_SECURITE.md).
+
 Le détail de l'architecture (autorisations, fichiers, exports, collecte) reste dans [`security-review.md`](security-review.md).
 
 ## Vue d'ensemble
@@ -10,7 +13,7 @@ Le détail de l'architecture (autorisations, fichiers, exports, collecte) reste 
 | HTTPS et HSTS | Conforme | `http://`, `http://www` et `https://www` renvoient en **une** redirection 301 vers `https://mangaperformance.com`. HSTS d'un an, sous-domaines compris |
 | En-têtes | Conforme | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` constatés en production ; `test/security-headers.test.ts` |
 | Mot de passe administrateur | Conforme | 10 caractères au minimum, haché en argon2id ; `test/login-security.test.ts` |
-| Double authentification de l'admin | **Facultative** | Choix du propriétaire (`REQUIRE_ADMIN_2FA=false`). À activer à l'adresse `/admin/securite`, une fois connecté |
+| Double authentification de l'admin | Obligatoire par défaut ; **encore facultative en production** | `REQUIRE_ADMIN_2FA=true` à remettre à la mise en ligne du lot 1. Menu « Sécurité du compte » |
 | Tentatives de connexion | Conforme | Admin et espace client : compte bloqué 15 minutes après 5 échecs, limites par adresse IP et par email ; `test/login-security.test.ts` |
 | Anti-spam des formulaires | Conforme | Turnstile vérifié par le serveur, champ piège, 5 envois par heure et par adresse IP ; `test/leads.test.ts`, `test/newsletter.test.ts` |
 | Dépendances | Conforme | `pnpm audit` : 0 vulnérabilité (20 alertes avant correction : 2 critiques, 9 hautes, 9 modérées) |
@@ -43,7 +46,7 @@ Les écarts portent sur deux tables vivantes, modifiées depuis la sauvegarde : 
 test, et noter la durée, quand elle contiendra de vraies données. Procédure : `docs/runbook.md`, section 5.
 
 **Limite** : les sauvegardes sont stockées sur le même serveur que la base. La perte du serveur emporterait les deux.
-Activer les sauvegardes automatiques de l'hébergeur ou une copie vers un autre fournisseur.
+Renseigner les variables `BACKUP_S3_*` avec un stockage chez un autre fournisseur (`docs/runbook.md`, section 4).
 
 ## Conservation des données
 
@@ -65,7 +68,8 @@ dans la politique de confidentialité.
 - toutes les pages de l'espace client affichent « Bientôt disponible » ;
 - le serveur refuse les données de l'espace client, même à une session déjà ouverte.
 
-Les tests d'accès, de confidentialité et de restauration étant verts, l'espace client est ouvert par défaut.
+En production, l'espace client est fermé par défaut (`infra/docker-compose.yml`). Il ne s'ouvre, avec
+`CLIENT_PORTAL_ENABLED=true`, qu'une fois les contrôles S1 à S9 conformes en production.
 
 ## À faire
 
