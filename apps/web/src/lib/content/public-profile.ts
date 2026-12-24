@@ -1,6 +1,7 @@
 import { consultant, formulas } from "@/lib/content/profile";
 import { contactInfo, DEFAULT_WHATSAPP_MESSAGE, services, socialLinks } from "@/lib/content/site";
 import { isProvided } from "@/lib/content/provided";
+import { PRIVACY_TEXTS_DATE, lostProspectRule, privacyDefaults } from "@/lib/content/privacy-defaults";
 import type { EditorialVoice } from "@/lib/content/voice";
 
 /*
@@ -45,7 +46,7 @@ export interface FormulaContent {
   exclusions: string;
 }
 
-const LEGAL_KEYS = ["legalName", "legalForm", "legalAddress", "rccm", "taxAccount", "publicationDirector", "host", "hostAddress", "hostContact", "intellectualProperty"] as const;
+const LEGAL_KEYS = ["legalName", "legalForm", "capital", "legalAddress", "rccm", "taxAccount", "publicationDirector", "host", "hostAddress", "hostContact", "intellectualProperty"] as const;
 export type LegalContent = Record<(typeof LEGAL_KEYS)[number], string>;
 
 /** Rubriques de la politique de confidentialité, dans l'ordre d'affichage. Leur texte est fourni ou validé par le client. */
@@ -53,12 +54,13 @@ export const PRIVACY_SECTIONS = [
   ["controller", "Responsable du traitement"],
   ["collected", "Données collectées"],
   ["purposes", "Finalités"],
-  ["legalBasis", "Base légale"],
+  ["legalBasis", "Base légale de chaque traitement"],
   ["retention", "Durées de conservation"],
-  ["recipients", "Destinataires"],
-  ["security", "Sécurité"],
-  ["rights", "Vos droits (loi ivoirienne n° 2013-450)"],
+  ["recipients", "Destinataires et prestataires"],
+  ["security", "Sécurité des données"],
   ["cookies", "Cookies et mesure d'audience"],
+  ["newsletter", "Newsletter"],
+  ["rights", "Vos droits (loi ivoirienne n° 2013-450)"],
 ] as const;
 export type PrivacyContent = Record<(typeof PRIVACY_SECTIONS)[number][0], string>;
 
@@ -73,6 +75,10 @@ export interface AboutContent {
 export interface PublicPages extends LegalContent {
   privacyText: string;
   privacy: PrivacyContent;
+  /** Jour de la dernière modification de la politique (AAAA-MM-JJ), tenu par le serveur. */
+  privacyUpdatedAt: string;
+  /** Coché par le cabinet après relecture : retire l'alerte du tableau de bord. */
+  privacyValidated: boolean;
   about: AboutContent;
   formulas: Record<string, FormulaContent>;
   services: Record<string, ServicePageContent>;
@@ -108,7 +114,9 @@ const blank = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.
 export const defaultPublicPages = (): PublicPages => ({
   ...blank(LEGAL_KEYS),
   privacyText: "",
-  privacy: blank(PRIVACY_SECTIONS.map(([key]) => key)),
+  privacy: privacyDefaults(),
+  privacyUpdatedAt: PRIVACY_TEXTS_DATE,
+  privacyValidated: false,
   about: {
     outcomes: ["Diagnostic", "Rapport d'analyse", "Tableau de bord", "Plan d'action", "Suivi des recommandations"].join("\n"),
     method: ["Cadrage", "Collecte et fiabilisation des données", "Analyse", "Restitution", "Accompagnement"].join("\n"),
@@ -166,7 +174,7 @@ export interface PublicProfile {
   whatsapp: { number?: string; message: string };
   keyFigures: Partial<KeyFigures>;
   legal: Partial<LegalContent>;
-  privacy: { sections: { title: string; text: string }[]; extra?: string };
+  privacy: { sections: { key: keyof PrivacyContent; title: string; text: string }[]; extra?: string; updatedAt?: string };
   about: { outcomes: string[]; method: { title: string; text?: string }[]; scopeStatement?: string; confidentiality?: string };
   formulas: PublicFormula[];
   services: Record<string, PublicService>;
@@ -209,7 +217,7 @@ export function toPublicIdentity({ cabinetName, address, phone, email, publicIde
 
 /** Valeurs d'origine, quand les Paramètres ne peuvent pas être lus. */
 export const defaultIdentity = (): PublicIdentity =>
-  toPublicIdentity({ cabinetName: "MANGA PERFORMANCE", address: contactInfo.address, phone: contactInfo.phone, email: contactInfo.email, publicIdentity: defaultIdentitySettings() });
+  toPublicIdentity({ cabinetName: "MANGA PERFORMANCE", address: contactInfo.address, phone: contactInfo.phone, email: process.env.CONTACT_EMAIL ?? "", publicIdentity: defaultIdentitySettings() });
 
 interface PublicSettings extends CabinetContact {
   keyFigures: KeyFigures;
@@ -217,6 +225,7 @@ interface PublicSettings extends CabinetContact {
   whatsappNumber: string;
   whatsappMessage: string;
   editorialVoice: EditorialVoice;
+  lostProspectRetentionMonths: number | null;
 }
 
 const toPublicService = (page: ServicePageContent): PublicService => ({
@@ -263,7 +272,12 @@ export function toPublicProfile(input: PublicSettings): PublicProfile {
     keyFigures: { experience: only(keyFigures.experience), missions: only(keyFigures.missions), sectors: only(keyFigures.sectors) },
     legal: Object.fromEntries(LEGAL_KEYS.map((key) => [key, only(publicPages[key])])),
     privacy: {
-      sections: PRIVACY_SECTIONS.flatMap(([key, title]) => (isProvided(publicPages.privacy[key]) ? [{ title, text: publicPages.privacy[key].trim() }] : [])),
+      sections: PRIVACY_SECTIONS.flatMap(([key, title]) => {
+        // The rule comes from the setting the purge job obeys, so the published period is always the real one.
+        const text = [only(publicPages.privacy[key]), key === "retention" ? lostProspectRule(input.lostProspectRetentionMonths) : undefined].filter(Boolean).join("\n");
+        return text ? [{ key, title, text }] : [];
+      }),
+      updatedAt: only(publicPages.privacyUpdatedAt),
       extra: only(publicPages.privacyText),
     },
     about: {
@@ -283,13 +297,14 @@ export const fallbackProfile = (): PublicProfile =>
     cabinetName: "MANGA PERFORMANCE",
     address: contactInfo.address,
     phone: contactInfo.phone,
-    email: contactInfo.email,
+    email: process.env.CONTACT_EMAIL ?? "",
     whatsappNumber: contactInfo.whatsappNumber,
     whatsappMessage: DEFAULT_WHATSAPP_MESSAGE,
     keyFigures: { experience: "", missions: "", sectors: "" },
     publicPages: defaultPublicPages(),
     publicIdentity: defaultIdentitySettings(),
     editorialVoice: "je",
+    lostProspectRetentionMonths: null,
   });
 
 /**

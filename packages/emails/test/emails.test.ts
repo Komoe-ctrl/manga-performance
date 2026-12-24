@@ -18,6 +18,8 @@ import {
 const url = "https://app.example.com/lien?token=abc";
 const day = "2026-11-06T09:00:00Z";
 
+const acknowledgement: EmailJob = { template: "lead-acknowledgement", to: "awa@lagune.ci", data: { name: "Awa", need: "Audit", receivedAt: day }, trace: { entity: "Prospect", id: "p1" } };
+
 const jobs: EmailJob[] = [
   { template: "invitation", to: "awa@lagune.ci", data: { name: "Awa Koné", url, expiresAt: day } },
   { template: "password-reset", to: "awa@lagune.ci", data: { name: "Awa Koné", url } },
@@ -61,6 +63,7 @@ const jobs: EmailJob[] = [
       adminUrl: url,
     },
   },
+  acknowledgement,
 ];
 
 describe("templates", () => {
@@ -74,7 +77,7 @@ describe("templates", () => {
     expect(email.html).toContain("#1a2b4a");
     expect(email.html).toContain("#f5b700");
     expect(email.text).toContain(FALLBACK_CABINET.phone);
-    expect(email.text).toContain(FALLBACK_CABINET.email);
+    expect(email.text).not.toContain("@"); // no address known: none is invented
     expect(email.text).not.toMatch(/<[a-z][^>]*>/i); // no markup left in the plain text
   });
 

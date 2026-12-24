@@ -6,11 +6,14 @@ import { DEFAULT_KEY_FIGURES, defaultIdentitySettings, defaultPublicPages, withD
 const KEY = "cabinet";
 
 /** Same defaults as the front mock, so switching `DATA_SOURCE` does not change the first load. */
+/** Until the first save, the contact address is the one of the server environment: never one written in the code. */
+const contactEmail = (): string => process.env.CONTACT_EMAIL ?? "";
+
 export const DEFAULT_SETTINGS: Settings = {
   cabinetName: "MANGA PERFORMANCE",
   address: "Abidjan, Côte d'Ivoire",
   phone: contactInfo.phone,
-  email: contactInfo.email,
+  email: "",
   logoName: "",
   // TODO(client): follow-ups are internal reminders only. Does the client want automatic
   // emails to the prospect instead? (spec, section 14)
@@ -33,8 +36,9 @@ export function createSettingsRepository(prisma: PrismaClient) {
   return {
     async get(): Promise<Settings> {
       const row = await prisma.setting.findUnique({ where: { key: KEY } });
-      const parsed = settingsSchema.safeParse(withDefaults(DEFAULT_SETTINGS, row?.value));
-      return parsed.success ? parsed.data : DEFAULT_SETTINGS;
+      const defaults = { ...DEFAULT_SETTINGS, email: contactEmail() };
+      const parsed = settingsSchema.safeParse(withDefaults(defaults, row?.value));
+      return parsed.success ? parsed.data : defaults;
     },
 
     async save(settings: Settings): Promise<Settings> {

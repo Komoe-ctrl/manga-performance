@@ -58,6 +58,13 @@ export const templateSchemas = {
     returning: z.boolean(),
     url,
   }),
+  // Sent to an address typed by a visitor: no free text from the form, only a choice made in a list.
+  "lead-acknowledgement": z.object({
+    /** Absent when the typed name does not look like a name. */
+    name: text(60).optional(),
+    need: text(60).optional(),
+    receivedAt: isoDate,
+  }),
   // Personalised, already sanitized body (spec, 6.7). Sent from the marketing address, with List-Unsubscribe.
   marketing: z.object({
     subject: text(200),
@@ -135,8 +142,11 @@ export type TemplateData<T extends TemplateName> = z.infer<(typeof templateSchem
 
 const address = z.email().max(254);
 
+/** What the email is about: its outcome (sent or failed) is then written in the activity log. */
+const traceSchema = z.object({ entity: z.enum(["Prospect", "NewsletterSubscriber"]), id: z.string().min(1).max(64) });
+
 const job = <T extends TemplateName>(template: T) =>
-  z.object({ template: z.literal(template), to: address, data: templateSchemas[template] });
+  z.object({ template: z.literal(template), to: address, data: templateSchemas[template], trace: traceSchema.optional() });
 
 /** Payload of the `email.send` queue. */
 export const emailJobSchema = z.discriminatedUnion("template", [
@@ -147,6 +157,7 @@ export const emailJobSchema = z.discriminatedUnion("template", [
   job("new-message"),
   job("payment-reminder"),
   job("new-lead"),
+  job("lead-acknowledgement"),
   job("daily-digest"),
   job("collection-reminder"),
   job("collection-rejected"),

@@ -9,6 +9,12 @@ L'email affiché dans le pied de page, la page Contact, les mentions légales, l
 la fiche transmise à Google et le bas des emails envoyés vient d'un seul champ : **Admin → Paramètres → Profil du
 cabinet → Email de contact**. Aucun déploiement n'est nécessaire pour le changer.
 
+Cette adresse est aussi l'**adresse de réponse** de tous les emails envoyés. L'expéditeur, lui, reste une adresse du domaine
+déclarée chez Brevo (`EMAIL_FROM_TRANSACTIONAL`), sinon les emails partiraient en indésirables.
+
+Avant le premier enregistrement des Paramètres, le site utilise `CONTACT_EMAIL` (fichier d'environnement du serveur).
+Aucune adresse n'est écrite dans le code : `apps/web/test/contact-address.test.ts` le vérifie.
+
 Les alertes du formulaire de contact partent, elles, vers `ADMIN_NOTIFICATION_EMAIL` (fichier d'environnement du serveur).
 
 ## Action à faire : créer `contact@mangaperformance.com`
@@ -20,7 +26,12 @@ Ne pas l'afficher avant d'avoir suivi ces étapes.
 2. Ajouter dans le DNS les enregistrements **MX** donnés par ce fournisseur.
 3. Compléter le SPF (voir ci-dessous).
 4. Envoyer un message à l'adresse depuis une autre boîte, puis y répondre.
-5. Seulement ensuite : changer « Email de contact » dans l'admin et, si voulu, `ADMIN_NOTIFICATION_EMAIL`.
+5. Tester l'envoi du site vers cette boîte (un seul message, sans rien changer au site) :
+   `docker compose ... exec worker pnpm --filter @manga/worker email:test contact@mangaperformance.com`.
+   Le message doit arriver hors des indésirables, et « Répondre » doit proposer l'adresse de contact actuelle.
+6. Seulement ensuite : changer « Email de contact » dans l'admin, puis `CONTACT_EMAIL` et, si voulu,
+   `ADMIN_NOTIFICATION_EMAIL` dans le fichier d'environnement (`up -d` pour appliquer).
+7. Envoyer une demande depuis la page Contact et vérifier l'alerte, l'accusé de réception et le journal (« Emails »).
 
 ## Enregistrements DNS
 

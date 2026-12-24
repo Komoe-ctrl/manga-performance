@@ -45,7 +45,7 @@ export function ContactForm() {
   if (sent) {
     return (
       <div role="status" className="rounded-lg border border-border bg-muted p-6">
-        <p className="font-semibold text-primary">Message envoyé</p>
+        <p className="font-semibold text-primary">Votre message a été envoyé</p>
         <p className="mt-1 text-sm">
           Merci, un consultant vous recontacte sous 24 h ouvrées.{!USE_DB && " Votre demande est visible dans le CRM (mock)."}
         </p>
@@ -80,7 +80,7 @@ export function ContactForm() {
         }
         guard.reset();
         trackEvent("contact_form_sent");
-        toast.success("Message envoyé");
+        toast.success("Votre message a été envoyé");
         reset();
         setSent(true);
       })}

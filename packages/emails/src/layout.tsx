@@ -19,15 +19,16 @@ export interface Cabinet {
   name: string;
   address: string;
   phone: string;
+  /** Empty when no contact address is known: nothing is shown. */
   email: string;
 }
 
-/** Used when the settings are not available (e.g. before the first save). */
+/** Used when the settings are not available. No address here: it comes from the settings, or from CONTACT_EMAIL before the first save. */
 export const FALLBACK_CABINET: Cabinet = {
   name: "MANGA PERFORMANCE",
   address: "Abidjan, Côte d'Ivoire",
   phone: "+225 07 59 56 50 81",
-  email: "diakfode@hotmail.com",
+  email: "",
 };
 
 // Charter: navy and gold (same values as the web app).
@@ -76,10 +77,10 @@ export function Layout({
             <Text style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: COLORS.muted }}>
               {cabinet.name} · {cabinet.address}
               <br />
-              {cabinet.phone} · {cabinet.email}
+              {[cabinet.phone, cabinet.email].filter(Boolean).join(" · ")}
             </Text>
             <Text style={{ margin: "8px 0 0", fontSize: 11, color: COLORS.muted }}>
-              Cet email a été envoyé automatiquement, merci de ne pas y répondre directement.
+              {cabinet.email ? `Cet email a été envoyé automatiquement. Vous pouvez y répondre : votre message arrivera à ${cabinet.email}.` : "Cet email a été envoyé automatiquement, merci de ne pas y répondre directement."}
             </Text>
           </Section>
         </Container>

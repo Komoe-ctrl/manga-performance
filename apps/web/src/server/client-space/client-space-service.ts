@@ -53,6 +53,8 @@ function describeNotification(type: string, payload: unknown): Pick<Notification
       return { kind: "message", title: "Nouveau message du consultant", href: "/espace-client/messages" };
     case "NEW_LEAD":
       return { kind: "autre", title: data.returning ? "Un contact existant vous a réécrit" : "Nouveau prospect", href: `/admin/prospects/${String(data.prospectId ?? "")}` };
+    case "EMAIL_FAILED":
+      return { kind: "autre", title: "Un email n'a pas pu être envoyé", href: "/admin/journal" };
     case "FOLLOW_UP_DUE":
       return { kind: "autre", title: "Relances à traiter", href: "/admin/relances" };
     default:

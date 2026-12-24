@@ -1,3 +1,5 @@
+import { AUTH_POLICY } from "@manga/core";
+import { contentAlerts } from "@/lib/content/admin-alerts";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -16,7 +18,7 @@ import { COUNT_UP_MS, countUpAt, parseCountUp } from "@/lib/utils/count-up";
 const SRC = resolve(import.meta.dirname, "../src");
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
 
-const contact = { cabinetName: "Cabinet", address: "Abidjan, Côte d'Ivoire", phone: "", email: "", whatsappNumber: "", whatsappMessage: "", editorialVoice: "je" as const, publicIdentity: defaultIdentitySettings() };
+const contact = { cabinetName: "Cabinet", address: "Abidjan, Côte d'Ivoire", phone: "", email: "", whatsappNumber: "", whatsappMessage: "", editorialVoice: "je" as const, lostProspectRetentionMonths: null, publicIdentity: defaultIdentitySettings() };
 
 const post = (over: Partial<BlogPost> = {}): BlogPost => ({
   id: "b",
@@ -60,7 +62,7 @@ describe("what counts as provided (recette B1)", () => {
     const profile = toPublicProfile({ ...contact, keyFigures: DEFAULT_KEY_FIGURES, publicPages: defaultPublicPages() });
     expect(DEFAULT_KEY_FIGURES).toEqual({ experience: "10+", missions: "", sectors: "" }); // the other two are not confirmed
     expect(profile.legal).toEqual({});
-    expect(profile.privacy).toEqual({ sections: [], extra: undefined });
+    expect(profile.privacy.extra).toBeUndefined();
     expect(profile.about).toMatchObject({ scopeStatement: undefined, confidentiality: undefined });
     for (const f of profile.formulas) expect(f).toMatchObject({ price: undefined, scope: undefined, paymentTerms: undefined, exclusions: [] });
     for (const s of services) {
@@ -97,7 +99,26 @@ describe("editable public pages (lot B)", () => {
     expect(profile.formulas.map((f) => f.id)).toEqual(["diagnostic-express", "abonnement-mensuel"]);
     expect(profile.formulas[0]).toMatchObject({ price: "Prix saisi", exclusions: ["A", "B"] });
     expect(profile.about.method).toEqual([{ title: "Cadrage", text: "ce qui est cadré" }, { title: "Analyse" }]);
-    expect(profile.privacy.sections).toEqual([{ title: "Durées de conservation", text: "Une durée." }]);
+    expect(profile.privacy.sections).toContainEqual({ key: "retention", title: "Durées de conservation", text: "Une durée." });
+  });
+
+  it("prefills the facts of the privacy policy, hides the legal wording still to write, and publishes the purge period really applied", () => {
+    const read = (months: number | null) => toPublicProfile({ ...contact, lostProspectRetentionMonths: months, keyFigures: DEFAULT_KEY_FIGURES, publicPages: defaultPublicPages() }).privacy;
+    expect(read(null).sections.map((s) => s.key)).toEqual(["collected", "purposes", "retention", "recipients", "security", "cookies", "newsletter"]);
+    expect(JSON.stringify(read(null))).not.toMatch(/À compléter|À fournir|sans suite/);
+    expect(read(24).sections.find((s) => s.key === "retention")!.text).toContain("anonymisées après 24 mois");
+    expect(read(null).updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // The periods written are those of the jobs.
+    expect(readFileSync(resolve(import.meta.dirname, "../../worker/src/jobs/sequences.ts"), "utf8")).toMatch(/confirmedAt: null.+ 7 \* 86_400_000/);
+    expect(AUTH_POLICY.clientSessionMaxAgeMs).toBe(7 * 24 * 3_600_000);
+  });
+
+  it("tells the consultant what is missing until it is done", () => {
+    const pages = defaultPublicPages();
+    expect(contentAlerts({ email: "", publicPages: pages }).map((a) => a.title)).toEqual(["Email de contact absent", "Mentions légales incomplètes", "Politique de confidentialité à valider"]);
+    const done = { ...pages, legalForm: "x", rccm: "x", taxAccount: "x", privacyValidated: true };
+    expect(contentAlerts({ email: "a@example.com", publicPages: done })).toEqual([]);
+    expect(contentAlerts({ email: "a@example.com", publicPages: { ...done, taxAccount: "" } })[0]!.text).toBe("À renseigner : compte contribuable (NCC).");
   });
 
   it("completes settings saved before a field existed, and never loses or refills what was saved", () => {

@@ -1,9 +1,10 @@
 import { createLogger } from "@manga/core";
 import { leadSchema, type LeadSource } from "@manga/validation";
-import { LIMITS, type consume } from "../auth/rate-limit";
+import { LIMITS, RateLimitError, consume } from "../auth/rate-limit";
 import { CrmError } from "../crm/errors";
 import type { CrmService } from "../crm/crm-service";
 import type { ConsultantNotifier } from "../email/consultant-notifier";
+import type { LeadEmails } from "../email/lead-emails";
 import { GENERIC_INVALID, isHoneypotFilled, json, readPublicJson } from "../security/public-form";
 import { verifyTurnstile } from "../security/turnstile";
 
@@ -16,6 +17,7 @@ const SOURCE_LABELS: Record<LeadSource, string> = {
 export interface LeadDeps {
   crm: Pick<CrmService, "ingestLead">;
   notifier: ConsultantNotifier;
+  emails: LeadEmails;
   env: { TURNSTILE_SECRET_KEY: string; ADMIN_NOTIFICATION_EMAIL: string; SITE_URL: string };
   /** Injected in tests. */
   verifyHuman?: typeof verifyTurnstile;
@@ -26,7 +28,8 @@ const logger = createLogger({ service: "web" });
 
 /**
  * `POST /api/leads` (spec, 5 and 6.1): rate limit, honeypot, Turnstile, strict
- * validation, then dedup-aware ingestion, consultant notification and follow-ups.
+ * validation, then dedup-aware ingestion, consultant notification, acknowledgement and follow-ups.
+ * "ok" is only ever answered to a person once the request is in the database.
  */
 export async function handleLeadRequest(request: Request, deps: LeadDeps): Promise<Response> {
   const verifyHuman = deps.verifyHuman ?? verifyTurnstile;
@@ -58,6 +61,7 @@ export async function handleLeadRequest(request: Request, deps: LeadDeps): Promi
     });
     logger.info({ source, created: result.created }, "lead received");
     await notifyConsultant(deps, result, SOURCE_LABELS[source]);
+    if (fields.email) await acknowledge(deps, { to: fields.email, prospectId: result.prospectId, name: fields.name, need: fields.need });
     return json(200, { ok: true });
   } catch (error) {
     if (error instanceof CrmError) return json(400, GENERIC_INVALID);
@@ -85,5 +89,22 @@ async function notifyConsultant(
     });
   } catch (error) {
     logger.error({ errorName: error instanceof Error ? error.name : "unknown" }, "lead notification failed");
+    await reportFailure(deps, "new-lead", lead.prospectId);
   }
+}
+
+/** Best effort too. An address gets at most 3 acknowledgements a day. */
+async function acknowledge(deps: LeadDeps, lead: Omit<Parameters<LeadEmails["acknowledge"]>[0], "receivedAt">) {
+  try {
+    await (deps.rateLimit ?? consume)(LIMITS.leadAckEmail, lead.to.trim().toLowerCase());
+    await deps.emails.acknowledge({ ...lead, receivedAt: new Date() });
+  } catch (error) {
+    if (error instanceof RateLimitError) return;
+    logger.error({ errorName: error instanceof Error ? error.name : "unknown" }, "lead acknowledgement failed");
+    await reportFailure(deps, "lead-acknowledgement", lead.prospectId);
+  }
+}
+
+async function reportFailure(deps: LeadDeps, ...failure: Parameters<LeadEmails["reportFailure"]>) {
+  await deps.emails.reportFailure(...failure).catch(() => logger.error("email failure not recorded"));
 }

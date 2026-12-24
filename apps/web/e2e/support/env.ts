@@ -38,6 +38,7 @@ export const appEnv = {
   INTERNAL_API_HMAC_SECRET: long("g"),
   TRACKING_HMAC_SECRET: long("h"),
   ADMIN_NOTIFICATION_EMAIL: ADMIN_EMAIL,
+  CONTACT_EMAIL: "adresse-initiale@example.com",
   TZ_DISPLAY: "Africa/Abidjan",
 };
 export const PASSWORD_FOR_CLIENT = "Client-Correct-Horse-Battery-7";

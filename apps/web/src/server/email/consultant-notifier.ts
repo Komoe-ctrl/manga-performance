@@ -40,6 +40,7 @@ export function createQueuedConsultantNotifier(
             returning: notice.returning,
             url: `${notice.appUrl.replace(/\/$/, "")}/admin/prospects/${notice.prospectId}`,
           },
+          trace: { entity: "Prospect", id: notice.prospectId },
         },
       });
     },

@@ -110,6 +110,27 @@ function NewLead({ data, cabinet }: { data: Data<"new-lead">; cabinet: Cabinet }
   );
 }
 
+function LeadAcknowledgement({ data, cabinet }: { data: Data<"lead-acknowledgement">; cabinet: Cabinet }) {
+  return (
+    <Layout preview="Nous avons bien reçu votre demande" cabinet={cabinet}>
+      <Title>Nous avons bien reçu votre demande</Title>
+      <P>Bonjour{data.name ? ` ${data.name}` : ""}, merci de votre message. Vous recevrez une réponse sous 24 h ouvrées.</P>
+      <P>
+        <strong>Votre demande</strong>
+        <br />
+        Reçue le {formatDateTime(data.receivedAt)}
+        {data.need && (
+          <>
+            <br />
+            Sujet : {data.need}
+          </>
+        )}
+      </P>
+      <Small>Si vous n&apos;êtes pas à l&apos;origine de cette demande, ignorez cet email.</Small>
+    </Layout>
+  );
+}
+
 function FollowUpList({ title, items }: { title: string; items: Data<"daily-digest">["today"] }) {
   if (items.length === 0) return null;
   return (
@@ -274,6 +295,8 @@ export function buildEmail(job: EmailJob, cabinet: Cabinet): BuiltEmail {
         subject: job.data.returning ? `Nouveau message de ${job.data.contactName}` : `Nouveau prospect : ${job.data.companyName}`,
         element: <NewLead data={job.data} cabinet={cabinet} />,
       };
+    case "lead-acknowledgement":
+      return { subject: "Nous avons bien reçu votre demande", element: <LeadAcknowledgement data={job.data} cabinet={cabinet} /> };
     case "marketing":
       return { subject: job.data.subject, element: <Marketing data={job.data} cabinet={cabinet} /> };
     case "collection-reminder":

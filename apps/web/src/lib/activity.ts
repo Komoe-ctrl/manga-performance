@@ -6,6 +6,7 @@ export const ACTIVITY_CATEGORIES = {
   exports: "Exports",
   suppressions: "Suppressions et anonymisations",
   factures: "Factures",
+  emails: "Emails",
   autres: "Autres actions",
 } as const;
 export type ActivityCategory = keyof typeof ACTIVITY_CATEGORIES;
@@ -51,6 +52,8 @@ export const ACTIVITY_ACTIONS: Record<string, { label: string; category: Activit
   "invoice.cancelled": { label: "Facture annulée par un avoir", category: "factures" },
   "invoice.overdue": { label: "Facture passée en retard", category: "factures" },
   "invoice.reminder_sent": { label: "Relance de facture envoyée", category: "factures" },
+  "email.sent": { label: "Email envoyé", category: "emails" },
+  "email.failed": { label: "Échec d'envoi d'un email", category: "emails" },
   "prospect.created": { label: "Prospect créé", category: "autres" },
   "prospect.converted": { label: "Prospect devenu client", category: "autres" },
   "prospect.status_changed": { label: "Statut d'un prospect modifié", category: "autres" },

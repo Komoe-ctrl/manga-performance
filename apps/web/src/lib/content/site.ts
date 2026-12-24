@@ -6,7 +6,6 @@ export const contactInfo = {
   address: "Abidjan, Côte d'Ivoire", // TODO: adresse exacte à fournir
   phone: "+225 07 59 56 50 81",
   whatsappNumber: "2250759565081", // format international sans « + », pour wa.me
-  email: "diakfode@hotmail.com",
   linkedin: "DIAKITÉ MANGA",
   hours: "Lundi – samedi, 8 h – 18 h (dimanche fermé)",
 };
