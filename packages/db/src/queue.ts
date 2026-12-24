@@ -41,6 +41,7 @@ export const QUEUE_DEFINITIONS: Record<string, QueueDefinition> = {
   [QUEUES.collectionReminders]: { retryLimit: 2, retryDelay: 60, retryBackoff: true, expireInSeconds: 600, retentionSeconds: 3600 * 6, deleteAfterSeconds: 3600 },
   [QUEUES.collectionWeeklyDigest]: { retryLimit: 2, retryDelay: 60, retryBackoff: true, expireInSeconds: 300, retentionSeconds: DAY, deleteAfterSeconds: 3600 },
   [QUEUES.newsletterPurgeUnconfirmed]: { retryLimit: 2, retryDelay: 60, retryBackoff: true, expireInSeconds: 300, retentionSeconds: DAY, deleteAfterSeconds: 3600 },
+  [QUEUES.prospectsPurgeLost]: { retryLimit: 2, retryDelay: 60, retryBackoff: true, expireInSeconds: 300, retentionSeconds: DAY, deleteAfterSeconds: 3600 },
 };
 
 export interface JobQueueOptions {

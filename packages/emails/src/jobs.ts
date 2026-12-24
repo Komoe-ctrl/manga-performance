@@ -9,6 +9,7 @@ export const QUEUES = {
   invoicesPaymentReminders: "invoices.payment-reminders",
   sequencesDispatch: "sequences.dispatch",
   newsletterPurgeUnconfirmed: "newsletter.purge-unconfirmed",
+  prospectsPurgeLost: "prospects.purge-lost",
   collectionParseSubmission: "collection.parse-submission",
   collectionOpenPeriods: "collection.open-periods",
   collectionMarkLate: "collection.mark-late",

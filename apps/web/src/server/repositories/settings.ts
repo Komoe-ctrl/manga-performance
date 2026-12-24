@@ -24,6 +24,8 @@ export const DEFAULT_SETTINGS: Settings = {
   publicPages: defaultPublicPages(),
   publicIdentity: defaultIdentitySettings(),
   editorialVoice: "je",
+  // The period is a legal choice of the firm: nothing is erased until it is made.
+  lostProspectRetentionMonths: null,
 };
 
 /** Cabinet settings: one JSON value, validated by zod on the way in and out. */

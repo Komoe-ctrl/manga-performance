@@ -185,6 +185,8 @@ export const settingsSchema = z.object({
   publicIdentity: publicIdentitySchema,
   /** « je » : les textes d'origine ; « nous » : la version proposée (apps/web/src/lib/content/voice.ts). */
   editorialVoice: z.enum(["je", "nous"]),
+  /** Months after which an untouched lost prospect is anonymized. `null`: never automatically. */
+  lostProspectRetentionMonths: z.number().int().min(1).max(120).nullable(),
 });
 
 export type CreateProspectInput = z.input<typeof createProspectSchema>;

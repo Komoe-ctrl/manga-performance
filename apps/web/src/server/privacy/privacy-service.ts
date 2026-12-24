@@ -1,6 +1,6 @@
 import { createLogger } from "@manga/core";
-import { Prisma, type PrismaClient } from "@manga/db";
-import { hashedSuppressionKey } from "@manga/db/marketing";
+import type { PrismaClient } from "@manga/db";
+import { ANONYMIZED_MARKER, anonymizedEmail, eraseProspect } from "@manga/db/privacy";
 import { DomainError } from "../domain-error";
 import { recordAudit } from "../repositories/audit";
 import type { ObjectStorage } from "../storage/object-storage";
@@ -15,11 +15,6 @@ export class PrivacyError extends DomainError {
     this.name = "PrivacyError";
   }
 }
-
-/** Marker kept on an anonymized prospect: it is how a second request is recognised. */
-export const ANONYMIZED_MARKER = "anonymized";
-export const ANONYMIZED_NAME = "Contact anonymisé";
-const placeholderEmail = (id: string) => `anonymise-${id}@anonymise.invalid`;
 
 export interface PrivacyDeps {
   prisma: PrismaClient;
@@ -143,8 +138,6 @@ export function createPrivacyService({ prisma, storage, now = () => new Date() }
       }
 
       const at = now();
-      const email = prospect.email;
-      const phone = prospect.phone;
       const client = prospect.client;
       const userIds = client?.portalUsers.map((u) => u.id) ?? [];
       const userEmails = client?.portalUsers.map((u) => u.email) ?? [];
@@ -154,46 +147,7 @@ export function createPrivacyService({ prisma, storage, now = () => new Date() }
         : [];
 
       const counts = await prisma.$transaction(async (tx) => {
-        await tx.prospect.update({
-          where: { id: prospectId },
-          data: {
-            companyName: ANONYMIZED_NAME,
-            companyNameNorm: `anonymise ${prospectId}`,
-            contactName: null,
-            email: null,
-            phone: null,
-            city: null,
-            notes: null,
-            lostReason: null,
-            consentAt: null,
-            consentSource: ANONYMIZED_MARKER,
-            deletedAt: prospect.deletedAt ?? at,
-          },
-        });
-        const interactions = await tx.interaction.updateMany({ where: { prospectId }, data: { summary: "[supprimé]" } });
-        await tx.followUp.updateMany({ where: { prospectId, doneAt: null, cancelledAt: null }, data: { cancelledAt: at } });
-        await tx.followUp.updateMany({ where: { prospectId }, data: { note: null } });
-        await tx.sequenceEnrollment.updateMany({ where: { prospectId, status: "ACTIVE" }, data: { status: "STOPPED", nextSendAt: null } });
-
-        let events = 0;
-        let subscribers = 0;
-        let suppressionHashed = false;
-        if (email) {
-          events = (await tx.emailEvent.updateMany({ where: { email }, data: { email: placeholderEmail(prospectId), meta: Prisma.DbNull } })).count;
-          subscribers = (await tx.newsletterSubscriber.deleteMany({ where: { email } })).count;
-          // Someone who asked not to be mailed stays excluded, but only as a hash of the address.
-          const listed = await tx.suppression.findUnique({ where: { email } });
-          if (listed) {
-            const key = hashedSuppressionKey(email);
-            await tx.suppression.upsert({ where: { email: key }, create: { email: key, reason: listed.reason, createdAt: listed.createdAt }, update: {} });
-            await tx.suppression.delete({ where: { email } });
-            suppressionHashed = true;
-          }
-        }
-        const scraped = await tx.scrapeResult.updateMany({
-          where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
-          data: { email: null, phone: null },
-        });
+        const erased = await eraseProspect(tx, prospect, at);
 
         let messages = 0;
         if (client) {
@@ -212,7 +166,7 @@ export function createPrivacyService({ prisma, storage, now = () => new Date() }
           await tx.notification.deleteMany({ where: { userId } });
           await tx.user.update({
             where: { id: userId },
-            data: { name: "Utilisateur anonymisé", email: placeholderEmail(userId), image: null, disabledAt: at, failedLoginCount: 0, lockedUntil: null },
+            data: { name: "Utilisateur anonymisé", email: anonymizedEmail(userId), image: null, disabledAt: at, failedLoginCount: 0, lockedUntil: null },
           });
         }
         if (userEmails.length > 0) await tx.verification.deleteMany({ where: { identifier: { in: userEmails } } });
@@ -223,9 +177,9 @@ export function createPrivacyService({ prisma, storage, now = () => new Date() }
           entity: "Prospect",
           entityId: prospectId,
           // Counts only: nothing identifying goes into the journal.
-          diff: { interactions: interactions.count, emailEvents: events, newsletterSubscriptions: subscribers, suppressionHashed, scrapeResults: scraped.count, messages, portalUsers: userIds.length },
+          diff: { ...erased, messages, portalUsers: userIds.length },
         });
-        return { interactions: interactions.count, messages, portalUsers: userIds.length };
+        return { interactions: erased.interactions, messages, portalUsers: userIds.length };
       });
 
       // After the commit: a storage failure must not undo the anonymization.

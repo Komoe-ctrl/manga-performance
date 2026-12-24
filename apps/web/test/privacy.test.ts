@@ -1,8 +1,9 @@
 import { hashedSuppressionKey, isSuppressed } from "@manga/db/marketing";
+import { ANONYMIZED_NAME } from "@manga/db/privacy";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as actions from "@/server/actions/privacy";
 import { createInvoiceService } from "@/server/billing/invoice-service";
-import { ANONYMIZED_NAME, createPrivacyService } from "@/server/privacy/privacy-service";
+import { createPrivacyService } from "@/server/privacy/privacy-service";
 import { MemoryStorage } from "./memory-storage";
 import { actAs, createClientCompany, createUser, db, login, resetDatabase, shutdown } from "./helpers";
 

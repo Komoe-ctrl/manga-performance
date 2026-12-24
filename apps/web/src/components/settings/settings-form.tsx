@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, Building2, ExternalLink, FileText, MessageCircle, Receipt, Undo2 } from "lucide-react";
+import { BellRing, Building2, ExternalLink, FileText, MessageCircle, Receipt, ShieldCheck, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAsync } from "@/lib/hooks/use-async";
 import { getSettings, saveSettings, type Settings } from "@/lib/services";
@@ -17,6 +17,7 @@ const SECTIONS = [
   { id: "relances", label: "Règles de relance", icon: BellRing },
   { id: "facturation", label: "Facturation", icon: Receipt },
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+  { id: "donnees", label: "Données personnelles", icon: ShieldCheck },
 ] as const;
 
 function Section({ id, title, description, icon: Icon, children }: { id: string; title: string; description: string; icon: typeof Building2; children: React.ReactNode }) {
@@ -46,6 +47,8 @@ function Form({ initial }: { initial: Settings }) {
   const setIdentity = (key: keyof Settings["publicIdentity"], value: string) => set("publicIdentity", { ...s.publicIdentity, [key]: value });
 
   const vatError = Number.isNaN(s.vatPercent) || s.vatPercent < 0 || s.vatPercent > 100 ? "Saisissez un taux entre 0 et 100." : undefined;
+  const months = s.lostProspectRetentionMonths;
+  const retentionError = months !== null && (!Number.isInteger(months) || months < 1 || months > 120) ? "Saisissez un nombre entier entre 1 et 120, ou laissez vide." : undefined;
   const whatsappLink = s.whatsappNumber ? `https://wa.me/${s.whatsappNumber}?text=${encodeURIComponent(s.whatsappMessage)}` : null;
 
   return (
@@ -53,7 +56,7 @@ function Form({ initial }: { initial: Settings }) {
       className="grid gap-8 lg:grid-cols-[200px_1fr]"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (vatError) return toast.error(vatError);
+        if (vatError || retentionError) return toast.error(vatError ?? retentionError);
         setSaving(true);
         try {
           await saveSettings(s);
@@ -163,6 +166,13 @@ function Form({ initial }: { initial: Settings }) {
               <ExternalLink className="h-4 w-4" aria-hidden /> Tester le lien dans WhatsApp
             </a>
           )}
+        </Section>
+
+        <Section id="donnees" title="Données personnelles" description="Effacement automatique des prospects perdus, sans modification ni échange pendant la durée choisie. Les clients et leurs factures ne sont jamais concernés." icon={ShieldCheck}>
+          <Field label="Conserver les prospects perdus (en mois)" htmlFor="st-retention" error={retentionError}>
+            <Input id="st-retention" type="number" min={1} max={120} step={1} className="max-w-32" aria-describedby="st-retention-help" value={s.lostProspectRetentionMonths ?? ""} onChange={(e) => set("lostProspectRetentionMonths", e.target.value === "" ? null : Number(e.target.value))} />
+          </Field>
+          <p id="st-retention-help" className="text-xs text-muted-foreground">Vide : aucun effacement automatique. L&apos;effacement est définitif ; indiquez la même durée dans la politique de confidentialité.</p>
         </Section>
 
         {/* Barre d'enregistrement : toujours visible, elle dit s'il y a quelque chose à enregistrer. */}
