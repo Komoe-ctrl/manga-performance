@@ -9,6 +9,8 @@ export const AUTH_POLICY = {
   lockoutDurationMs: 15 * 60 * 1000,
   invitationTtlMs: 72 * 60 * 60 * 1000,
   passwordResetTtlMs: 60 * 60 * 1000,
+  /** Accounts opened for an external auditor never live longer. */
+  auditAccessMaxMs: 7 * 24 * 60 * 60 * 1000,
 } as const;
 
 export interface LockState {
@@ -33,6 +35,12 @@ export function onLoginFailure(state: LockState, now: Date): LockState {
 
 export function onLoginSuccess(): LockState {
   return { failedLoginCount: 0, lockedUntil: null };
+}
+
+/** Access switched off by the firm, or temporary access past its end date. */
+export function isAccessClosed(user: { disabledAt?: Date | string | null; accessExpiresAt?: Date | string | null }, now: Date): boolean {
+  if (user.disabledAt) return true;
+  return user.accessExpiresAt != null && new Date(user.accessExpiresAt).getTime() <= now.getTime();
 }
 
 /** True when a session is older than the absolute cap for its role. */

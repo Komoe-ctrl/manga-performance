@@ -108,7 +108,7 @@ export function createAccountFlows({ prisma, mailer, appUrl, now = () => new Dat
     /** Returns the account concerned, for the activity log only: the public answer never depends on it. */
     async requestPasswordReset(email: string): Promise<string | null> {
       const user = await users.findByEmail(email);
-      if (!user || !user.hasPassword) return null;
+      if (!user || !user.hasPassword || user.temporary) return null;
       const { token } = await tokens.issue("reset", user.id, AUTH_POLICY.passwordResetTtlMs, now());
       await mailer.sendPasswordReset({
         to: user.email,

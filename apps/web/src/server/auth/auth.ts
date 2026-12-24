@@ -3,7 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
-import { AUTH_POLICY, PASSWORD_MESSAGES, checkPassword, type Env } from "@manga/core";
+import { AUDIT_ROLE, AUTH_POLICY, PASSWORD_MESSAGES, checkPassword, type Env } from "@manga/core";
 import type { PrismaClient } from "@manga/db";
 import { createUsersRepository } from "../repositories/users";
 import { UNKNOWN_ACCOUNT, recordAudit } from "../repositories/audit";
@@ -17,6 +17,13 @@ const TWO_FACTOR_METHODS: Record<string, string> = {
   "/two-factor/verify-totp": "totp",
   "/two-factor/verify-backup-code": "backup_code",
 };
+
+/**
+ * All an external auditor may do with the account itself: sign in, enrol two-factor authentication, sign out.
+ * Everything else (password, email, turning 2FA off, new backup codes…) is refused, whatever the plugins add later.
+ */
+const AUDITOR_PATHS = new Set([SIGN_IN_PATH, "/sign-out", "/get-session", ...Object.keys(TWO_FACTOR_METHODS)]);
+const ENROL_PATH = "/two-factor/enable";
 
 /** Exactly the answer Better Auth gives for an unknown email: nothing tells the cases apart. */
 const wrongCredentials = () => new APIError("UNAUTHORIZED", { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" });
@@ -80,6 +87,7 @@ export function createAuth({ prisma, env }: AuthDeps) {
         role: { type: "string", required: false, defaultValue: "CLIENT_DIRECTION", input: false },
         clientId: { type: "string", required: false, input: false },
         disabledAt: { type: "date", required: false, input: false },
+        accessExpiresAt: { type: "date", required: false, input: false },
       },
     },
 
@@ -138,6 +146,15 @@ export function createAuth({ prisma, env }: AuthDeps) {
         } catch (error) {
           if (error instanceof RateLimitError) throw tooManyRequests(error);
           throw error;
+        }
+
+        if (!AUDITOR_PATHS.has(ctx.path)) {
+          const user = (await getSessionFromCtx(ctx).catch(() => null))?.user as { id: string; role?: string; twoFactorEnabled?: boolean | null } | undefined;
+          // Enrolment is open once: started again later, it would replace the secret.
+          if (user?.role === AUDIT_ROLE && !(ctx.path === ENROL_PATH && !user.twoFactorEnabled)) {
+            await log("audit.refused", user.id, ctx.headers, { operation: ctx.path });
+            throw new APIError("FORBIDDEN", { message: "Compte d'audit en lecture seule." });
+          }
         }
 
         if (TWO_FACTOR_METHODS[ctx.path]) {

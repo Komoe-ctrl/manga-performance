@@ -11,8 +11,8 @@ import { handleExport } from "@/server/exports/handler";
 export async function GET(request: Request, { params }: { params: Promise<{ kind: string }> }) {
   await connection();
   try {
-    const admin = await requireAdmin();
     const { kind } = await params;
+    const admin = await requireAdmin({ operation: `export ${kind.slice(0, 40)}` });
     return await handleExport(getPrisma(), {
       kind,
       searchParams: new URL(request.url).searchParams,

@@ -15,3 +15,10 @@ export function getEnqueuer(): Promise<Enqueuer> {
   });
   return globalForQueue.jobQueue;
 }
+
+/** For one-off commands, which must end by themselves. */
+export async function closeEnqueuer(): Promise<void> {
+  const queue = globalForQueue.jobQueue;
+  globalForQueue.jobQueue = undefined;
+  await (await queue)?.stop();
+}

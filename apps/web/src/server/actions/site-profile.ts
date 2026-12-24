@@ -5,7 +5,7 @@ import { toPublicProfile } from "@/lib/content/public-profile";
 import { getPrisma } from "../db";
 import { publicFilesUrl } from "../storage/object-storage";
 import { createSettingsRepository } from "../repositories/settings";
-import { runAdmin, runPublic } from "./result";
+import { runAdminRead, runPublic } from "./result";
 
 // ---- public site: only what the cabinet provided, never the rest of the settings (VAT, bank details…) ----------
 
@@ -15,5 +15,5 @@ export async function getPublicProfileAction() {
 
 /** Where the images of the site are served from: the back-office shows them before they are published. */
 export async function publicFilesUrlAction() {
-  return runAdmin(async () => publicFilesUrl(getEnv()));
+  return runAdminRead("publicFilesUrl", async () => publicFilesUrl(getEnv()));
 }

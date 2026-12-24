@@ -14,7 +14,7 @@ export async function downloadResponse(
 ): Promise<Response> {
   await connection();
   try {
-    const session = await requireAdminOrDirection();
+    const session = await requireAdminOrDirection("fichier client");
     const viewer: Viewer = { userId: session.userId, role: session.role, clientId: session.clientId };
     const { url } = await resolve(getClientSpace(), viewer);
     return new Response(null, {

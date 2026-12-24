@@ -3,18 +3,18 @@
 import { blogPostInputSchema, sequenceInputSchema, uploadRequestSchema } from "@manga/validation";
 import { z } from "zod";
 import { getBlog, getNewsletter, getSequences } from "../marketing/instance";
-import { parseInput, runAdmin, runPublic } from "./result";
+import { parseInput, runAdmin, runAdminRead, runPublic } from "./result";
 
 const idSchema = z.string().min(1).max(64);
 
 // ---- back-office (every action starts with `requireAdmin()` through `runAdmin`) -------
 
 export async function listSequencesAction() {
-  return runAdmin(() => getSequences().list());
+  return runAdminRead("listSequences", () => getSequences().list());
 }
 
 export async function getSequenceAction(id: unknown) {
-  return runAdmin(() => getSequences().get(parseInput(idSchema, id)));
+  return runAdminRead("getSequence", () => getSequences().get(parseInput(idSchema, id)));
 }
 
 export async function createSequenceAction(name: unknown) {
@@ -33,7 +33,7 @@ export async function enrollProspectAction(input: unknown) {
 }
 
 export async function getMarketingSettingsAction() {
-  return runAdmin(() => getSequences().getMarketingSettings());
+  return runAdminRead("getMarketingSettings", () => getSequences().getMarketingSettings());
 }
 
 export async function saveMarketingSettingsAction(input: unknown) {
@@ -41,16 +41,16 @@ export async function saveMarketingSettingsAction(input: unknown) {
 }
 
 export async function listSubscribersAction() {
-  return runAdmin(() => getNewsletter().listSubscribers());
+  return runAdminRead("listSubscribers", () => getNewsletter().listSubscribers());
 }
 
 export async function listBlogPostsAction() {
-  return runAdmin(() => getBlog().list());
+  return runAdminRead("listBlogPosts", () => getBlog().list());
 }
 
 /** Any article, drafts included, for the editor. */
 export async function getBlogPostForEditAction(id: unknown) {
-  return runAdmin(() => getBlog().get(parseInput(idSchema, id)));
+  return runAdminRead("getBlogPostForEdit", () => getBlog().get(parseInput(idSchema, id)));
 }
 
 export async function saveBlogPostAction(id: unknown, input: unknown) {

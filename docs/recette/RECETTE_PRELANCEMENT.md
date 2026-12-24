@@ -1,6 +1,6 @@
 # Recette avant lancement
 
-Recette du 24/12/2026, sur `https://mangaperformance.com` et sur la branche `feat/recette-prelancement`.
+Recette du 24/12/2026, mise à jour le même jour après le second audit (lots 0 à 4).
 Gravités : **Bloquante** (pas de lancement), **Majeure** (à corriger avant le lancement), **Moyenne** (correction
 planifiée), **Mineure** (détail).
 
@@ -8,9 +8,25 @@ planifiée), **Mineure** (détail).
 
 - Aucune anomalie bloquante connue. Une vérification reste à faire à la main : l'envoi d'un vrai message depuis le
   formulaire en ligne (V1).
-- Anomalies majeures du code : toutes corrigées.
-- Trois majeures restent ouvertes. Aucune ne se règle dans le code : mentions légales à fournir (n° 12), connexion au
-  serveur par mot de passe (n° 13), sauvegardes sur le même serveur que la base (n° 14).
+- Second audit : dix anomalies. Pour chacune, le travail de développement est terminé. **Trois sont closes, sept
+  attendent le client** (tableau ci-dessous).
+- Trois anomalies majeures restent ouvertes. Aucune ne se règle dans le code : mentions légales à fournir (n° 12),
+  connexion au serveur par mot de passe (n° 13), sauvegardes sur le même serveur que la base (n° 14).
+
+## Anomalies du second audit
+
+| | Anomalie relevée | Statut | Ce qui a été fait | Ce qui reste, et qui | Preuve |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Contradiction dans le texte de connexion à l'admin | **Corrigé, en ligne** | « Accès strictement réservé au consultant et aux administrateurs habilités. » | Rien | [Capture](captures/connexion-admin-1280.jpg) |
+| A2 | Sécurité et séparation effective des accès | **Corrigé et démontré, en ligne** | Dix contrôles, dont neuf conformes. Double authentification obligatoire. Espace client fermé au public. Comptes d'audit temporaires | Client : sauvegardes chez un autre fournisseur, téléphone du consultant à enregistrer | [Dossier de preuves](../preuves/DOSSIER_PREUVES_SECURITE.md), [comptes d'audit](../preuves/lot4/README.md) |
+| A3 | Adresse Hotmail toujours utilisée | **En attente du client** | L'adresse se change en un seul endroit, dans l'admin, pour tout le site et les emails | Client : créer la boîte `contact@mangaperformance.com` et confirmer qu'elle reçoit et envoie | [`../email-domaine.md`](../email-domaine.md), `test/contact-address.test.ts` |
+| A4 | Références sans cas clients | **En attente du client** | Emplacement pour les études de cas, publication refusée sans autorisation écrite. Sans référence, la page s'appelle « Nos secteurs d'intervention » et reste hors de Google | Client : trois études de cas, autorisation de FELKAT | [Lot 3](../preuves/lot3/README.md), [capture](captures/references-1280.jpg) |
+| A5 | Mentions légales incomplètes | **En attente du client** | Tous les champs existent ; un champ vide est masqué et signalé dans l'admin | Client : forme juridique, RCCM, NCC, adresse, hébergeur | [Capture](captures/mentions-legales-1280.jpg) |
+| A6 | Politique de confidentialité trop succincte | **En attente du client** | Les rubriques de fait sont rédigées et en ligne | Client et son conseil : responsable du traitement, bases légales, droits, durées | [Capture](captures/confidentialite-1280.jpg) |
+| A7 | Blog sans articles | **En attente du client** | Quatre articles préparés en brouillon (titre, plan, champs Google). Rubrique hors du menu tant qu'elle est vide | Client : écrire les textes | [Lot 3](../preuves/lot3/README.md) |
+| A8 | Exemples de prestations redondants | **Corrigé, en ligne** | Un aperçu différent par service, signalé « Exemple illustratif — données fictives » | Rien d'obligatoire. De vrais livrables anonymisés peuvent les remplacer | [Lot 3](../preuves/lot3/README.md), [capture](captures/service-1280.jpg) |
+| A9 | Pas d'offre autonome Audit & Contrôle interne | **Corrigé côté développement, en attente du client** | Service complet, en brouillon | Client : relire le texte, puis cocher « publier » | [Capture de la page](../preuves/lot3/service-audit-controle-interne.png) |
+| A10 | Formulaire non testé en conditions réelles | **Corrigé côté développement, essai réel à faire** | Accusé de réception, suivi de chaque email, erreur affichée si la demande n'est pas enregistrée | Client : envoyer un vrai message (V1) | [Parcours testé](../preuves/contact/01-parcours-contact-newsletter.md) |
 
 ## Scénarios vérifiés
 
@@ -25,8 +41,10 @@ planifiée), **Mineure** (détail).
 | Démonstration | Sans objet : page retirée à la demande du propriétaire | |
 | Espace client : pages protégées sans session, mauvais mot de passe, connexion, déconnexion | Réussi | `e2e/recette.spec.ts` |
 | Aucune donnée d'un autre client | Réussi | `test/client-isolation.test.ts`, `test/isolation.test.ts` |
-| Liens internes : aucun lien cassé, aucune redirection en chaîne | Réussi, en local et en ligne (14 pages) | `e2e/recette.spec.ts` |
-| Affichage de 360 à 1536 px, 5 pages, Chromium, Firefox et WebKit (Safari) | Réussi | `e2e/affichage.spec.ts`, [`captures/`](captures/) |
+| Liens internes : aucun lien cassé, aucune redirection en chaîne | Réussi, en local et en ligne | `e2e/recette.spec.ts` |
+| Boutons et liens des 14 pages publiques : aucun sans action | Réussi | `e2e/recette.spec.ts` |
+| Comptes d'audit : création, lecture seule, expiration, fermeture | Réussi en local | [`../preuves/lot4/`](../preuves/lot4/README.md) |
+| Affichage à 360, 390, 768, 1280 et 1536 px, 11 pages, Chromium, Firefox et WebKit (Safari) | Réussi | `e2e/affichage.spec.ts`, [`captures/`](captures/) |
 | Menu mobile, assistant, formulaire au clavier, boutons d'au moins 44 px | Réussi | `e2e/affichage.spec.ts` |
 | Restauration d'une sauvegarde sur une base vierge | Réussi : 2,9 s, 43 tables sur 43 | [`../securite.md`](../securite.md) |
 
@@ -93,10 +111,10 @@ la compression. Le serveur compresse bien (158 Ko deviennent 26 Ko).
 - [ ] 3. Le formulaire de contact est testé avec réception réelle des messages. *Reste la vérification V1.*
 - [x] 4. Les liens WhatsApp et de rendez-vous fonctionnent.
 - [x] 5. L'affichage est correct sur ordinateur et téléphone.
-- [x] 6. Les données fictives sont clairement identifiées. *Il n'y en a plus : démonstration retirée, chiffres non confirmés masqués.*
+- [x] 6. Les données fictives sont clairement identifiées. *Seuls restent les exemples de livrables, signalés « données fictives ».*
 - [ ] 7. Les mentions légales et la politique de confidentialité sont vérifiées. *n° 12.*
 - [x] 8. Les sauvegardes et la restauration sont testées.
-- [ ] 9. Les accès à l'admin et à l'espace client sont sécurisés. *Tests verts, mais restent la double authentification (n° 15) et l'accès au serveur (n° 13).*
+- [ ] 9. Les accès à l'admin et à l'espace client sont sécurisés. *Admin et espace client : oui. Reste l'accès technique au serveur (n° 13).*
 - [ ] 10. Les anomalies bloquantes et majeures sont corrigées. *Restent les n° 12, 13 et 14.*
 - [ ] 11. Le référencement de base et la mesure d'audience sont opérationnels. *Référencement fait, mesure d'audience à choisir (n° 18).*
 - [ ] 12. Le propriétaire du site a validé la recette par écrit.

@@ -11,7 +11,7 @@ import { amountDue } from "@manga/core";
 import { BillingError } from "../billing/errors";
 import { getBilling } from "../billing/instance";
 import { getPrisma } from "../db";
-import { parseInput, runAdmin } from "./result";
+import { parseInput, runAdmin, runAdminRead } from "./result";
 
 const idSchema = z.string().min(1).max(64);
 
@@ -34,19 +34,19 @@ async function mustGet(id: string) {
 // Every action goes through `runAdmin`, which calls `requireAdmin()` first (spec, section 5).
 
 export async function listInvoicesAction() {
-  return runAdmin(() => getBilling().list());
+  return runAdminRead("listInvoices", () => getBilling().list());
 }
 
 export async function getInvoiceAction(id: unknown) {
-  return runAdmin(() => getBilling().get(parseInput(idSchema, id)));
+  return runAdminRead("getInvoice", () => getBilling().get(parseInput(idSchema, id)));
 }
 
 export async function getInvoiceDetailAction(id: unknown) {
-  return runAdmin(() => getBilling().detail(parseInput(idSchema, id)));
+  return runAdminRead("getInvoiceDetail", () => getBilling().detail(parseInput(idSchema, id)));
 }
 
 export async function nextInvoiceNumberAction() {
-  return runAdmin(() => getBilling().previewNextNumber());
+  return runAdminRead("nextInvoiceNumber", () => getBilling().previewNextNumber());
 }
 
 /** Creates a draft, and issues it straight away when `status` is `emise`. */

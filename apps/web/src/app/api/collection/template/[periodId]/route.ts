@@ -15,7 +15,7 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 export async function GET(_request: Request, { params }: { params: Promise<{ periodId: string }> }) {
   await connection();
   try {
-    const session = await requireAdminOrClient();
+    const session = await requireAdminOrClient("modèle de collecte");
     const { periodId } = await params;
     const service = createTemplateService({ prisma: getPrisma(), secret: getEnv().TRACKING_HMAC_SECRET });
     const { buffer, filename } = await service.buildForPeriod({ userId: session.userId, role: session.role, clientId: session.clientId ?? null }, periodId);

@@ -13,7 +13,7 @@ import type { Viewer } from "../client-space/client-space-service";
 import { getClientSpace } from "../client-space/instance";
 import { clientIdOfProspect } from "../client-space/lookup";
 import { getPrisma } from "../db";
-import { parseInput, runAdmin, runClient, runDirection } from "./result";
+import { parseInput, runAdmin, runAdminRead, runClient, runDirection } from "./result";
 
 const idSchema = z.string().min(1).max(64);
 
@@ -105,11 +105,11 @@ export async function publishDeliverableAction(input: unknown) {
 }
 
 export async function listClientDeliverablesAction(prospectId: unknown) {
-  return runAdmin(async (admin) => getClientSpace().listDeliverables(await clientIdOfProspect(getPrisma(), parseInput(idSchema, prospectId)), adminViewer(admin)));
+  return runAdminRead("listClientDeliverables", async (admin) => getClientSpace().listDeliverables(await clientIdOfProspect(getPrisma(), parseInput(idSchema, prospectId)), adminViewer(admin)));
 }
 
 export async function listClientMessagesAction(prospectId: unknown) {
-  return runAdmin(async () => getClientSpace().listMessages(await clientIdOfProspect(getPrisma(), parseInput(idSchema, prospectId))));
+  return runAdminRead("listClientMessages", async () => getClientSpace().listMessages(await clientIdOfProspect(getPrisma(), parseInput(idSchema, prospectId))));
 }
 
 export async function requestAdminAttachmentUploadAction(prospectId: unknown, input: unknown) {

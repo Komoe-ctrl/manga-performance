@@ -48,6 +48,12 @@ export async function handleEmailSend(payload: unknown, deps: WorkerDeps, { fina
     return;
   }
 
+  // `.invalid` never exists (RFC 2606): the fictitious client of an audit. Sent anyway, it would come back as a bounce.
+  if (/\.invalid$/i.test(job.to)) {
+    deps.logger.info({ template: job.template }, "email skipped: fictitious address");
+    return;
+  }
+
   const cabinet = await loadCabinet(deps.prisma, deps.env.CONTACT_EMAIL);
   const rendered = await renderEmail(job, cabinet);
   const headers =

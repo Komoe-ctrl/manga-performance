@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** Display on five widths, in Chromium, Firefox and WebKit (Safari). Set CAPTURES=1 to renew docs/recette/captures. */
 const WIDTHS = [360, 390, 768, 1280, 1536];
-const PAGES = { accueil: "/", "a-propos": "/a-propos", service: "/services/business-plan-bancable", contact: "/contact", "espace-client": "/espace-client/connexion" };
+const PAGES = { accueil: "/", "a-propos": "/a-propos", service: "/services/business-plan-bancable", contact: "/contact", "espace-client": "/espace-client/connexion",
+  services: "/services", references: "/references", blog: "/blog", "mentions-legales": "/mentions-legales", confidentialite: "/confidentialite", "connexion-admin": "/admin/connexion" };
 
 test.beforeEach(async ({ page }) => {
   // No Internet needed, and no third-party frame in the pictures.

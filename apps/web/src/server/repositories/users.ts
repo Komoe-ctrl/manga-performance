@@ -1,4 +1,4 @@
-import { isLocked, onLoginFailure, onLoginSuccess } from "@manga/core";
+import { isAccessClosed, isLocked, onLoginFailure, onLoginSuccess } from "@manga/core";
 import type { PrismaClient, Role } from "@manga/db";
 import { verifyPassword } from "../auth/password-hash";
 
@@ -10,6 +10,8 @@ export interface UserRecord {
   clientId: string | null;
   twoFactorEnabled: boolean;
   hasPassword: boolean;
+  /** Temporary account (external audit): it is never renewed, nor recovered by email. */
+  temporary: boolean;
 }
 
 const normalize = (email: string) => email.trim().toLowerCase();
@@ -24,6 +26,7 @@ export function createUsersRepository(prisma: PrismaClient) {
       role: Role;
       clientId: string | null;
       twoFactorEnabled: boolean;
+      accessExpiresAt: Date | null;
       accounts: { password: string | null }[];
     },
   ): UserRecord => ({
@@ -34,6 +37,7 @@ export function createUsersRepository(prisma: PrismaClient) {
     clientId: user.clientId,
     twoFactorEnabled: user.twoFactorEnabled,
     hasPassword: user.accounts.some((account) => account.password),
+    temporary: user.accessExpiresAt !== null,
   });
 
   const include = { accounts: { where: { providerId: "credential" }, select: { password: true } } };
@@ -100,12 +104,13 @@ export function createUsersRepository(prisma: PrismaClient) {
       if (disabled) await prisma.session.deleteMany({ where: { userId } });
     },
 
-    async isDisabled(email: string): Promise<boolean> {
+    /** Switched off by the firm, or a temporary access that has ended. */
+    async isDisabled(email: string, now: Date = new Date()): Promise<boolean> {
       const user = await prisma.user.findUnique({
         where: { email: normalize(email) },
-        select: { disabledAt: true },
+        select: { disabledAt: true, accessExpiresAt: true },
       });
-      return user?.disabledAt != null;
+      return user ? isAccessClosed(user, now) : false;
     },
 
     async isLockedOut(email: string, now: Date = new Date()): Promise<boolean> {
