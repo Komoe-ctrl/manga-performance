@@ -1,5 +1,7 @@
 # Référencement et mesure d'audience
 
+À faire après la mise en ligne (Search Console, fiche Google, suivi mensuel) : [`seo-apres-mise-en-ligne.md`](seo-apres-mise-en-ligne.md).
+
 ## Une seule adresse : `SITE_URL`
 
 L'adresse publique du site est **`https://mangaperformance.com`** : https, sans www, sans barre finale.
