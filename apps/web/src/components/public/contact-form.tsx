@@ -71,7 +71,7 @@ export function ContactForm() {
             need: v.need,
             message: v.message,
             consent: v.consent,
-            ...guard.read(),
+            ...(await guard.read()),
           });
         } catch (error) {
           guard.reset();
@@ -86,16 +86,16 @@ export function ContactForm() {
       })}
     >
       <Field label="Nom *" htmlFor="name" error={errors.name?.message}>
-        <Input id="name" autoComplete="name" aria-describedby={err("name")} {...register("name")} />
+        <Input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={err("name")} {...register("name")} />
       </Field>
       <Field label="Email *" htmlFor="email" error={errors.email?.message}>
-        <Input id="email" type="email" autoComplete="email" aria-describedby={err("email")} {...register("email")} />
+        <Input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={err("email")} {...register("email")} />
       </Field>
       <Field label="Téléphone" htmlFor="phone">
         <Input id="phone" type="tel" placeholder="+225 07 XX XX XX XX" autoComplete="tel" {...register("phone")} />
       </Field>
       <Field label="Secteur *" htmlFor="sector" error={errors.sector?.message}>
-        <Select id="sector" aria-describedby={err("sector")} {...register("sector")}>
+        <Select id="sector" aria-invalid={!!errors.sector} aria-describedby={err("sector")} {...register("sector")}>
           <option value="">Sélectionnez…</option>
           {SECTORS.map((s) => (
             <option key={s}>{s}</option>
@@ -112,11 +112,11 @@ export function ContactForm() {
         </Select>
       </Field>
       <Field label="Message *" htmlFor="message" error={errors.message?.message}>
-        <Textarea id="message" aria-describedby={err("message")} {...register("message")} />
+        <Textarea id="message" aria-invalid={!!errors.message} aria-describedby={err("message")} {...register("message")} />
       </Field>
       <div>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" aria-describedby={err("consent")} {...register("consent")} />
+        <label className="flex items-start gap-2 text-sm max-md:py-2">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" aria-invalid={!!errors.consent} aria-describedby={err("consent")} {...register("consent")} />
           <span>
             J&apos;accepte le traitement de mes données selon la{" "}
             <Link href="/confidentialite" className="underline">
@@ -132,7 +132,7 @@ export function ContactForm() {
         )}
       </div>
       <LeadGuardFields guard={guard} />
-      <Button type="submit" disabled={isSubmitting}>
+      <Button type="submit" loading={isSubmitting}>
         Envoyer
       </Button>
     </form>

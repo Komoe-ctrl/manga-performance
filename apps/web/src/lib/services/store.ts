@@ -36,6 +36,7 @@ export const db = {
     publicPages: defaultPublicPages(),
     publicIdentity: defaultIdentitySettings(),
     editorialVoice: "je" as EditorialVoice,
+    lostProspectRetentionMonths: null as number | null,
   },
   invoiceEvents: {} as Record<string, { label: string; at: string }[]>,
   subscribers: structuredClone(m.subscribers),

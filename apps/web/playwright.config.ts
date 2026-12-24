@@ -21,9 +21,14 @@ export default defineConfig({
     {
       name: "chromium",
       testMatch: /.*\.spec\.ts/,
+      testIgnore: /affichage\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.state/admin.json" },
       dependencies: ["setup"],
     },
+    // Display checks of the public pages, without any session, in the three browser engines.
+    { name: "ecrans-chromium", testMatch: /affichage\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    { name: "ecrans-firefox", testMatch: /affichage\.spec\.ts/, use: { ...devices["Desktop Firefox"] } },
+    { name: "ecrans-webkit", testMatch: /affichage\.spec\.ts/, use: { ...devices["Desktop Safari"] } },
   ],
   webServer: [
     { command: "node e2e/support/turnstile-stub.mjs", port: 3101, reuseExistingServer: false },

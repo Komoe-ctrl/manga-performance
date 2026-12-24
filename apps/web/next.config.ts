@@ -61,6 +61,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  images: { formats: ["image/avif", "image/webp"] },
   // `DATA_SOURCE=mock|db`, readable by client components (see lib/services/data-source.ts).
   env: {
     NEXT_PUBLIC_DATA_SOURCE: process.env.DATA_SOURCE === "db" ? "db" : "mock",
@@ -74,6 +75,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_GA4_ID: site.analytics.ga4Id,
     // Double authentification obligatoire pour le consultant, sauf `REQUIRE_ADMIN_2FA=false` (voir lib/auth/two-factor-policy.ts).
     NEXT_PUBLIC_REQUIRE_ADMIN_2FA: process.env.REQUIRE_ADMIN_2FA === "false" ? "false" : "true",
+    // Espace client ouvert, sauf `CLIENT_PORTAL_ENABLED=false` (voir lib/client-portal.ts).
+    NEXT_PUBLIC_CLIENT_PORTAL_ENABLED: process.env.CLIENT_PORTAL_ENABLED === "false" ? "false" : "true",
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }, ...robotsHeaders(site.indexable)];

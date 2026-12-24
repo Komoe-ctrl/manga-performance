@@ -73,7 +73,7 @@ Une mauvaise phrase de passe fait échouer le déchiffrement avant toute écritu
 
 Test réalisé le 07/11/2026 sur la pile de développement : sauvegarde de 110 Ko envoyée au stockage objet, restauration
 dans une base temporaire (`_prisma_migrations`, `User`, `EmailSequence`… retrouvées), échec correct avec une mauvaise
-phrase de passe, suppression d'une sauvegarde de 40 jours par la rétention. **À refaire sur le VPS à la recette.**
+phrase de passe, suppression d'une sauvegarde de 40 jours par la rétention. Refait sur le VPS le 24/12/2026 (2,9 s, 43 tables sur 43) : voir `docs/securite.md`.
 
 ## 6. Incidents courants
 

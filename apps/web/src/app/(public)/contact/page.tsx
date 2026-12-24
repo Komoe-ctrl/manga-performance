@@ -45,8 +45,8 @@ export default function Page() {
                 <FromProfile>
                   {({ identity }) => (
                     <div className="flex flex-wrap gap-2">
-                      {identity.phone && <a href={`tel:${identity.phone.replace(/\s/g, "")}`} className={buttonVariants({ variant: "primary", size: "sm" })}>Appeler maintenant</a>}
-                      {identity.email && <a data-analytics="appointment" href={`mailto:${identity.email}?subject=Demande%20de%20rendez-vous`} className={buttonVariants({ variant: "outline", size: "sm" })}>Proposer un créneau par email</a>}
+                      {identity.phone && <a href={`tel:${identity.phone.replace(/\s/g, "")}`} className={buttonVariants({ variant: "primary" })}>Appeler maintenant</a>}
+                      {identity.email && <a data-analytics="appointment" href={`mailto:${identity.email}?subject=Demande%20de%20rendez-vous`} className={buttonVariants({ variant: "outline" })}>Proposer un créneau par email</a>}
                     </div>
                   )}
                 </FromProfile>

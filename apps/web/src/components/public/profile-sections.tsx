@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils/cn";
 import { Section } from "./section";
 
 /** Portrait rond cerclé d'or, comme sur la fiche de présentation. */
-export function ConsultantPhoto({ className, priority = false }: { className?: string; priority?: boolean }) {
+export function ConsultantPhoto({ className }: { className?: string }) {
   return (
     <div className={cn("relative aspect-square overflow-hidden rounded-full border-4 border-accent bg-white shadow-xl ring-8 ring-accent/20", className)}>
       <Image
@@ -18,7 +18,6 @@ export function ConsultantPhoto({ className, priority = false }: { className?: s
         alt={consultant.photoAlt}
         width={636}
         height={724}
-        priority={priority}
         sizes="(min-width: 768px) 320px, 240px"
         className="h-full w-full object-cover object-top"
       />

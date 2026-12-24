@@ -5,6 +5,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, UserRound, X } from "lucide-react";
 import { publicNavFor } from "@/lib/nav";
+import { CLIENT_PORTAL_ENABLED } from "@/lib/client-portal";
 import { cn } from "@/lib/utils/cn";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -41,16 +42,18 @@ export function PublicNav({ hasBlog }: { hasBlog: boolean }) {
             </Link>
           );
         })}
-        <Link href="/espace-client" className={buttonVariants({ variant: "outline", size: "md", className: "ml-2 hidden shrink-0 whitespace-nowrap lg:inline-flex" })}>
-          <UserRound className="h-4 w-4" aria-hidden /> Espace client
-        </Link>
+        {CLIENT_PORTAL_ENABLED && (
+          <Link href="/espace-client" className={buttonVariants({ variant: "outline", size: "md", className: "ml-2 hidden shrink-0 whitespace-nowrap lg:inline-flex" })}>
+            <UserRound className="h-4 w-4" aria-hidden /> Espace client
+          </Link>
+        )}
         <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", size: "md", className: "btn-shine ml-1 hidden shrink-0 whitespace-nowrap xl:inline-flex" })}>
           Prendre rendez-vous <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </nav>
 
       <button
-        className="rounded-md p-2 hover:bg-muted active:scale-95 lg:hidden"
+        className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted active:scale-95 lg:hidden"
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
@@ -80,9 +83,11 @@ export function PublicNav({ hasBlog }: { hasBlog: boolean }) {
               );
             })}
           </ul>
-          <Link href="/espace-client" className={buttonVariants({ variant: "outline", className: "mt-3 w-full" })}>
-            <UserRound className="h-4 w-4" aria-hidden /> Espace client
-          </Link>
+          {CLIENT_PORTAL_ENABLED && (
+            <Link href="/espace-client" className={buttonVariants({ variant: "outline", className: "mt-3 w-full" })}>
+              <UserRound className="h-4 w-4" aria-hidden /> Espace client
+            </Link>
+          )}
           <Link href="/contact" data-analytics="appointment" className={buttonVariants({ variant: "accent", className: "mt-2 w-full" })}>
             Prendre rendez-vous
           </Link>

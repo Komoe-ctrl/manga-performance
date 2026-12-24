@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DiagnosticCta } from "@/components/public/cta";
-import { FromProfile } from "@/components/public/from-profile";
+import { readPublicProfile } from "@/components/public/from-profile";
 import { PageIntro, Section } from "@/components/public/section";
 import { WhatsAppButton } from "@/components/public/whatsapp";
 import { ServiceBody } from "@/components/public/service-extras";
@@ -11,6 +11,10 @@ import { Breadcrumb, ServiceData } from "@/components/public/structured-data";
 import { sectors } from "@/lib/content/profile";
 import { services } from "@/lib/content/site";
 import { pageMetadata } from "@/lib/seo/pages";
+
+// The text of the service is the page itself: it is sent in one piece. Streamed after an empty shell, it was sometimes
+// painted late and pushed the rest of the page down (Lighthouse: 4 s instead of 1 s, on some visits).
+export const instant = false;
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -27,6 +31,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   const s = services.find((x) => x.slug === slug);
   if (!s) notFound();
+  const content = (await readPublicProfile()).services[s.slug];
   const others = services.filter((x) => x.slug !== s.slug);
 
   return (
@@ -39,12 +44,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <ArrowLeft className="h-4 w-4" aria-hidden /> Tous les services
         </Link>
         <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
-          <FromProfile fallback={<div className="min-h-96" aria-busy="true" />}>
-            {(profile) => {
-              const content = profile.services[s.slug];
-              return content ? <ServiceBody title={s.title} service={content} sectors={sectors} /> : null;
-            }}
-          </FromProfile>
+          {content ? <ServiceBody title={s.title} service={content} sectors={sectors} /> : <div />}
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-xl border border-border bg-muted/40 p-6">
@@ -58,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
               <ul className="space-y-1.5">
                 {others.map((o) => (
                   <li key={o.slug}>
-                    <Link href={`/services/${o.slug}`} className="group flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm transition-colors hover:border-primary hover:bg-muted/50">
+                    <Link href={`/services/${o.slug}`} className="group flex items-center justify-between max-md:min-h-11 rounded-lg border border-border px-3 py-2 text-sm transition-colors hover:border-primary hover:bg-muted/50">
                       {o.title}
                       <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
                     </Link>

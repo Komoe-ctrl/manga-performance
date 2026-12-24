@@ -54,6 +54,7 @@ services:
       args:
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
         REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}
+        CLIENT_PORTAL_ENABLED: ${CLIENT_PORTAL_ENABLED:-true}
         # Inlined in the pages at build time: changing one of these means rebuilding (docs/seo.md).
         SITE_URL: https://${APP_DOMAIN}
         SITE_INDEXABLE: ${SITE_INDEXABLE:-true}

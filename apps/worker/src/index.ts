@@ -11,6 +11,7 @@ import { runMarkOverdue, runPaymentReminders } from "./jobs/invoices";
 import { runMarkLate, runOpenPeriods, runReminders, runWeeklyDigest } from "./jobs/collection";
 import { handleHotelCompute } from "./jobs/hotel-compute";
 import { handleParseSubmission } from "./jobs/parse-submission";
+import { runPurgeLostProspects } from "./jobs/retention";
 import { runPurgeUnconfirmed, runSequenceDispatch } from "./jobs/sequences";
 import { createS3Reader } from "./storage";
 
@@ -79,6 +80,9 @@ await boss.work(QUEUES.collectionWeeklyDigest, async () => {
 await boss.work(QUEUES.newsletterPurgeUnconfirmed, async () => {
   await runPurgeUnconfirmed(deps);
 });
+await boss.work(QUEUES.prospectsPurgeLost, async () => {
+  await runPurgeLostProspects(deps);
+});
 
 // Schedules, in the cabinet timezone (spec, section 7).
 const schedules: [string, string][] = [
@@ -87,6 +91,7 @@ const schedules: [string, string][] = [
   [QUEUES.invoicesPaymentReminders, "0 9 * * *"],
   [QUEUES.sequencesDispatch, "*/15 * * * *"],
   [QUEUES.newsletterPurgeUnconfirmed, "0 3 * * *"],
+  [QUEUES.prospectsPurgeLost, "15 3 * * *"],
   [QUEUES.collectionOpenPeriods, "0 5 * * *"],
   [QUEUES.collectionMarkLate, "0 6 * * *"],
   // Hourly: the job only acts at the hour set in the reminder rules (default 08:00).

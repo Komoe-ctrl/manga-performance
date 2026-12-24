@@ -19,7 +19,7 @@ export default function Page() {
         <div className="hero-grid absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-[auto_1fr]">
           <div className="rise">
-            <ConsultantPhoto className="mx-auto h-56 w-56 md:h-72 md:w-72" priority />
+            <ConsultantPhoto className="mx-auto h-56 w-56 md:h-72 md:w-72" />
           </div>
           <div>
             <p className="rise text-sm font-semibold uppercase tracking-widest text-accent">Consultant</p>
