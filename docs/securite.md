@@ -10,7 +10,7 @@ Le détail de l'architecture (autorisations, fichiers, exports, collecte) reste 
 | HTTPS et HSTS | Conforme | `http://`, `http://www` et `https://www` renvoient en **une** redirection 301 vers `https://mangaperformance.com`. HSTS d'un an, sous-domaines compris |
 | En-têtes | Conforme | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` constatés en production ; `test/security-headers.test.ts` |
 | Mot de passe administrateur | Conforme | 10 caractères au minimum, haché en argon2id ; `test/login-security.test.ts` |
-| Double authentification de l'admin | **Facultative** | Choix du propriétaire (`REQUIRE_ADMIN_2FA=false`). À activer dans l'admin, page Sécurité |
+| Double authentification de l'admin | **Facultative** | Choix du propriétaire (`REQUIRE_ADMIN_2FA=false`). À activer à l'adresse `/admin/securite`, une fois connecté |
 | Tentatives de connexion | Conforme | Admin et espace client : compte bloqué 15 minutes après 5 échecs, limites par adresse IP et par email ; `test/login-security.test.ts` |
 | Anti-spam des formulaires | Conforme | Turnstile vérifié par le serveur, champ piège, 5 envois par heure et par adresse IP ; `test/leads.test.ts`, `test/newsletter.test.ts` |
 | Dépendances | Conforme | `pnpm audit` : 0 vulnérabilité (20 alertes avant correction : 2 critiques, 9 hautes, 9 modérées) |
