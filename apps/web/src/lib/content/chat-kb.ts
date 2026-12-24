@@ -104,7 +104,6 @@ const KB: Entry[] = [
     answer: () => ({
       ...serviceAnswer("tableaux-de-bord-kpi", "Les indicateurs sont choisis avec la direction, puis consolidés depuis vos sources."),
       links: [
-        { href: "/demo", label: "Voir un tableau de bord d'exemple" },
         { href: "/services/tableaux-de-bord-kpi", label: "Voir la mission" },
       ],
     }),
@@ -136,7 +135,6 @@ const KB: Entry[] = [
       text: "Nous structurons et fiabilisons vos données (souvent dispersées dans plusieurs fichiers Excel) pour en tirer des indicateurs exploitables et automatiser vos rapports.",
       links: [
         { href: "/services/tableaux-de-bord-kpi", label: "Tableaux de bord KPI" },
-        { href: "/demo", label: "Voir la démo" },
       ],
     }),
   },
@@ -251,8 +249,11 @@ const KB: Entry[] = [
     id: "demo",
     k: [[/demo|exemple|essai|tester|voir un/, 2]],
     answer: () => ({
-      text: "Vous pouvez explorer un tableau de bord d'exemple (données fictives) : filtres par hôtel, produit et période, KPI, écarts prévu/réalisé.",
-      links: [{ href: "/demo", label: "Voir la démo" }],
+      text: "Le consultant peut vous présenter un tableau de bord adapté à votre activité lors d'un premier échange de 30 minutes, sans engagement.",
+      links: [
+        { href: "/contact", label: "Prendre rendez-vous" },
+        { href: "/services/tableaux-de-bord-kpi", label: "Voir la mission" },
+      ],
     }),
   },
   {

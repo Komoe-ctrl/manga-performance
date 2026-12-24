@@ -153,14 +153,13 @@ describe("service pages (recette B6)", () => {
     expect(await generateMetadata({ params: Promise.resolve({ slug: "inconnu" }) })).toEqual({});
   });
 
-  it("links the KPI and cost pages to the demo, and gives the other two a deliverables preview", () => {
-    const bySlug = Object.fromEntries(services.map((s) => [s.slug, s]));
-    expect(bySlug["tableaux-de-bord-kpi"]!.demo?.href).toBe("/demo");
-    expect(bySlug["maitrise-des-couts"]!.demo?.href).toBe("/demo");
-    for (const slug of ["business-plan-bancable", "tresorerie"]) {
-      expect(bySlug[slug]!.demo).toBeUndefined();
-      expect(bySlug[slug]!.deliverables.length).toBeGreaterThan(0);
+  it("gives every service a deliverables preview, and links nowhere to the retired public demo", () => {
+    for (const s of services) {
+      expect(s.demo).toBeUndefined();
+      expect(s.deliverables.length).toBeGreaterThan(0);
     }
+    const linking = walk(SRC).filter((f) => /["'`]\/demo\b/.test(readFileSync(f, "utf8")));
+    expect(linking).toEqual([]);
   });
 
   it("builds FAQPage structured data from the questions provided, and nothing when there are none", () => {

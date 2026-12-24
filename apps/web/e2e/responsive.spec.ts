@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /** No page may scroll sideways on a phone: a wide table or a fixed-width block would show up here. */
-const PAGES = ["/", "/a-propos", "/services", "/services/business-plan-bancable", "/references", "/blog", "/contact", "/demo", "/mentions-legales", "/confidentialite", "/espace-client/connexion", "/admin/connexion", "/inexistante"];
+const PAGES = ["/", "/a-propos", "/services", "/services/business-plan-bancable", "/references", "/blog", "/contact", "/mentions-legales", "/confidentialite", "/espace-client/connexion", "/admin/connexion", "/inexistante"];
 
 test.use({ viewport: { width: 390, height: 844 } });
 

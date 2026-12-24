@@ -10,7 +10,6 @@ export const publicNav: NavItem[] = [
   { label: "Services", href: "/services" },
   { label: "Références", href: "/references" },
   { label: "Blog", href: "/blog" },
-  { label: "Démo", href: "/demo" },
   { label: "Contact", href: "/contact" },
 ];
 
