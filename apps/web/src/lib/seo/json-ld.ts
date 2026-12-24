@@ -1,6 +1,7 @@
 import type { FaqItem, PublicIdentity } from "@/lib/content/public-profile";
 import { faqJsonLd } from "@/lib/content/public-profile";
 import type { ServiceContent } from "@/lib/content/site";
+import type { BlogPost } from "@/lib/types";
 import { PAGE_SEO } from "./pages";
 import { SITE_URL, absoluteUrl } from "./site";
 
@@ -72,6 +73,26 @@ export function serviceJsonLd(service: ServiceContent, identity: PublicIdentity,
     },
     ...(faqPage ? [faqPage] : []),
   ];
+}
+
+/** Article publié : l'image de partage du site remplace une couverture absente. */
+export function articleJsonLd(post: BlogPost, identity: PublicIdentity): JsonLd {
+  const url = absoluteUrl(`/blog/${post.slug}`);
+  const publisher = { "@type": "ProfessionalService", "@id": ORGANIZATION_ID, name: identity.name, url: SITE_URL, logo: { "@type": "ImageObject", url: absoluteUrl("/images/logo.png") } };
+  return {
+    "@context": CONTEXT,
+    "@type": "Article",
+    headline: post.title,
+    description: post.seo.metaDescription ?? post.excerpt,
+    image: post.coverImage ?? absoluteUrl("/opengraph-image"),
+    url,
+    mainEntityOfPage: url,
+    inLanguage: "fr",
+    ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
+    ...(post.updatedAt ?? post.publishedAt ? { dateModified: post.updatedAt ?? post.publishedAt } : {}),
+    author: identity.ownerName ? person(identity) : publisher,
+    publisher,
+  };
 }
 
 /** Fil d'Ariane déduit de l'adresse. `leaf` : titre d'une page absente de `PAGE_SEO` (un article). */

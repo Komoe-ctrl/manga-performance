@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageIntro, Section } from "@/components/public/section";
+import { FromProfile } from "@/components/public/from-profile";
 import { MoreLabel } from "@/components/shared/more-link";
 import { Formulas } from "@/components/public/profile-sections";
 import { services } from "@/lib/content/site";
@@ -25,7 +26,7 @@ export default function Page() {
           ))}
         </div>
       </Section>
-      <Formulas tone="muted" />
+      <FromProfile>{(profile) => <Formulas formulas={profile.formulas} tone="muted" />}</FromProfile>
     </>
   );
 }

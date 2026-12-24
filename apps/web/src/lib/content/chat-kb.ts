@@ -1,4 +1,6 @@
+import type { PublicProfile } from "@/lib/content/public-profile";
 import { contactInfo, services } from "@/lib/content/site";
+import { voiceText } from "@/lib/content/voice";
 
 export interface ChatLink {
   href: string;
@@ -16,15 +18,20 @@ export interface ChatAnswer {
   chips?: string[];
 }
 
-interface Ctx {
-  waLink: string;
+/** Ce que le chatbot sait du site : les valeurs éditées dans l'admin, transmises par le serveur. */
+export interface ChatSite extends Pick<PublicProfile, "voice" | "formulas"> {
+  waLink?: string;
+  address: string;
+  phone?: string;
+  email?: string;
+  hasBlog: boolean;
 }
 
 interface Entry {
   id: string;
   /** [expression sur le texte sans accents, poids] : le sujet au plus fort score répond ; à égalité, le premier de la liste. */
   k: [RegExp, number][];
-  answer: (ctx: Ctx) => ChatAnswer;
+  answer: (site: ChatSite) => ChatAnswer;
 }
 
 const svc = (slug: string) => services.find((s) => s.slug === slug)!;
@@ -122,9 +129,9 @@ const KB: Entry[] = [
   {
     id: "audit",
     k: [[/audit|controle interne|conformite|diagnostic|revue/, 3]],
-    answer: () => ({
+    answer: ({ hasBlog }) => ({
       text: "L'audit fait partie de l'ADN du cabinet : diagnostic de vos processus et de vos chiffres, avec des recommandations concrètes. Parlons de votre contexte pour cadrer la mission.",
-      links: [{ href: "/blog", label: "Nos articles sur l'audit" }],
+      links: hasBlog ? [{ href: "/blog", label: "Nos articles sur l'audit" }] : undefined,
       chips: ["Être recontacté", "Quels délais ?"],
     }),
   },
@@ -193,8 +200,8 @@ const KB: Entry[] = [
   {
     id: "secteurs",
     k: [[/secteur|hotel|clinique|restaura|industrie|\bbtp\b|commerce|pour qui|\btpe\b|\bpme\b|grande entreprise|taille|association/, 2]],
-    answer: () => ({
-      text: "J'interviens auprès des PME et startups, des hôtels, des restaurants et bars, ainsi que des cliniques et centres médicaux.",
+    answer: ({ voice }) => ({
+      text: voiceText("chatSectors", voice),
       links: [{ href: "/references", label: "Voir nos références" }],
       chips: ["Nos services", "Être recontacté"],
     }),
@@ -203,23 +210,23 @@ const KB: Entry[] = [
     id: "references",
     k: [[/reference|temoignage|\bclients?\b|etude de cas|resultat|preuve/, 2]],
     answer: () => ({
-      text: "Retrouvez nos études de cas anonymisées (contexte, mission, résultats chiffrés) et des témoignages de clients.",
+      text: "Les références et témoignages de nos clients sont publiés avec leur accord, sur la page Références.",
       links: [{ href: "/references", label: "Voir les références" }],
     }),
   },
   {
     id: "zone",
     k: [[/ou etes|etes ou|ou se trouve|localis|situe|bureau|adresse|bouake|san.?pedro|yamoussoukro|deplac|interieur|region/, 3]],
-    answer: () => ({
-      text: `Le cabinet est basé à ${contactInfo.address}. Pour une mission dans une autre ville, contactez-nous : nous étudions les déplacements ou un suivi à distance.`,
+    answer: ({ address }) => ({
+      text: `Le cabinet est basé à ${address}. Pour une mission dans une autre ville, contactez-nous : nous étudions les déplacements ou un suivi à distance.`,
       links: [{ href: "/contact", label: "Page contact" }],
     }),
   },
   {
     id: "coordonnees",
     k: [[/mail|telephone|numero|joindre|appeler|coordonnee|contact/, 2]],
-    answer: () => ({
-      text: `Téléphone : ${contactInfo.phone}. Email : ${contactInfo.email}.`,
+    answer: ({ phone, email }) => ({
+      text: [phone && `Téléphone : ${phone}.`, email && `Email : ${email}.`].filter(Boolean).join(" ") || "Nos coordonnées sont sur la page Contact.",
       links: [{ href: "/contact", label: "Page contact" }],
       chips: ["Parler sur WhatsApp", "Être recontacté"],
     }),
@@ -243,7 +250,10 @@ const KB: Entry[] = [
   {
     id: "whatsapp",
     k: [[/whats?app|watsap/, 3]],
-    answer: ({ waLink }) => ({ text: "Vous pouvez nous écrire directement sur WhatsApp :", links: [{ href: waLink, label: "Ouvrir WhatsApp" }] }),
+    answer: ({ waLink }) =>
+      waLink
+        ? { text: "Vous pouvez nous écrire directement sur WhatsApp :", links: [{ href: waLink, label: "Ouvrir WhatsApp" }] }
+        : { text: "Écrivez-nous depuis la page Contact.", links: [{ href: "/contact", label: "Page contact" }] },
   },
   {
     id: "demo",
@@ -259,10 +269,10 @@ const KB: Entry[] = [
   {
     id: "blog",
     k: [[/blog|article|actualite|newsletter|abonn|conseils?/, 2]],
-    answer: () => ({
-      text: "Retrouvez nos conseils de gestion et de pilotage sur le blog, et inscrivez-vous à la newsletter depuis la page d'accueil.",
-      links: [{ href: "/blog", label: "Lire le blog" }],
-    }),
+    answer: ({ hasBlog }) =>
+      hasBlog
+        ? { text: "Retrouvez nos conseils de gestion et de pilotage sur le blog, et inscrivez-vous à la newsletter depuis la page d'accueil.", links: [{ href: "/blog", label: "Lire le blog" }] }
+        : { text: "Nos articles arrivent bientôt. Pour les recevoir, inscrivez-vous à la newsletter depuis la page d'accueil.", links: [{ href: "/", label: "S'inscrire à la newsletter" }] },
   },
   {
     id: "facture",
@@ -297,20 +307,24 @@ const KB: Entry[] = [
     }),
   },
   {
-    // Formules fournies par le client ; aucun prix affiché (devis sur mesure).
+    // Formules éditées dans l'admin.
     id: "formules",
     k: [[/formule|abonnement|diagnostic|pilotage complet|express|offres?\b|forfait|accompagnement mensuel/, 3]],
-    answer: () => ({
-      text: "Trois formules d'accompagnement : le Diagnostic Express (5 jours : audit flash + tableau de bord simplifié), le Pilotage Complet (3 mois : suivi mensuel + accompagnement) et l'Abonnement Mensuel (12 mois : reporting et alertes automatiques). Chacune est chiffrée sur mesure : laissez-moi vos coordonnées pour un devis.",
+    answer: ({ formulas }) => ({
+      text: `${
+        formulas.length > 0
+          ? `Nos formules d'accompagnement : ${formulas.map((f) => [f.name, [f.duration, f.summary].filter(Boolean).join(", ")].filter(Boolean).join(" : ")).join(" ; ")}.`
+          : "Chaque accompagnement est défini avec vous."
+      } Laissez-moi vos coordonnées pour recevoir un devis adapté.`,
       form: true,
     }),
   },
   {
     id: "problemes",
     k: [[/budget previsionnel|decisions? intuitive|pas de tableau|tresorerie tendue|couts? non maitrises|je ne sais pas|aucun suivi/, 4]],
-    answer: () => ({
-      text: "Ce sont exactement les situations pour lesquelles on me sollicite : coûts non maîtrisés, absence de budget prévisionnel, trésorerie tendue, aucun tableau de bord, décisions prises à l'intuition. Parlons de votre cas.",
-      links: [{ href: "/a-propos", label: "Voir mes missions clés" }],
+    answer: ({ voice }) => ({
+      text: voiceText("chatProblems", voice),
+      links: [{ href: "/a-propos", label: voiceText("chatMissionsLink", voice) }],
       chips: ["Nos services", "Être recontacté"],
     }),
   },
@@ -333,8 +347,8 @@ const KB: Entry[] = [
   {
     id: "emploi",
     k: [[/recrut|emploi|stage|stagiaire|candidature|\bcv\b|travailler chez|partenariat|partenaire/, 3]],
-    answer: () => ({
-      text: `Pour une candidature ou une proposition de partenariat, écrivez-nous à ${contactInfo.email} en précisant l'objet de votre message.`,
+    answer: ({ email }) => ({
+      text: `Pour une candidature ou une proposition de partenariat, écrivez-nous ${email ? `à ${email}` : "depuis la page Contact"} en précisant l'objet de votre message.`,
       links: [{ href: "/contact", label: "Page contact" }],
     }),
   },
@@ -414,12 +428,12 @@ function best(text: string): { entry: Entry | null; score: number } {
 }
 
 /** Réponse la plus pertinente pour un texte libre (mots-clés pondérés, fautes de frappe tolérées), ou le repli explicite. */
-export function answerFor(text: string, ctx: Ctx): ChatAnswer {
+export function answerFor(text: string, site: ChatSite): ChatAnswer {
   const plain = strip(text);
   const direct = best(plain);
   const fixed = best(correct(plain));
   const winner = fixed.score > direct.score ? fixed : direct;
-  const answer = winner.entry ? winner.entry.answer(ctx) : FALLBACK;
+  const answer = winner.entry ? winner.entry.answer(site) : FALLBACK;
   // La question posée est transmise avec la demande de rappel.
   return answer.form ? { ...answer, note: text } : answer;
 }

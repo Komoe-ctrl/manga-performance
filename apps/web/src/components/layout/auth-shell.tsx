@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Lock, Mail, Phone } from "lucide-react";
-import { contactInfo } from "@/lib/content/site";
+import { EmailLink, PhoneLink } from "@/components/public/contact-links";
+import { FromProfile } from "@/components/public/from-profile";
 import { consultant } from "@/lib/content/profile";
 import { BrandLockup } from "./logo";
 
@@ -59,8 +60,14 @@ export function AuthShell({
             <p className="font-semibold">{consultant.name}</p>
             <p className="text-slate-300">Votre consultant · une question, un accès perdu ?</p>
             <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-200">
-              <a href={`tel:${contactInfo.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1 hover:text-accent"><Phone className="h-3 w-3" aria-hidden /> {contactInfo.phone}</a>
-              <a href={`mailto:${contactInfo.email}`} className="inline-flex items-center gap-1 hover:text-accent"><Mail className="h-3 w-3" aria-hidden /> {contactInfo.email}</a>
+              <FromProfile>
+                {({ identity }) => (
+                  <>
+                    {identity.phone && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" aria-hidden /> <PhoneLink identity={identity} className="hover:text-accent" /></span>}
+                    {identity.email && <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" aria-hidden /> <EmailLink identity={identity} className="hover:text-accent" /></span>}
+                  </>
+                )}
+              </FromProfile>
             </p>
           </div>
         </div>

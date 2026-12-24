@@ -227,6 +227,8 @@ describe("cover images (the only public prefix)", () => {
     expect(post.coverImage).toBe(`https://files.example.com/bucket/${ticket.key}`);
     // Saving again without a cover keeps it.
     expect((await service().save(input(), adminId, post.id)).coverImage).toBe(post.coverImage);
+    // Removing it is an explicit choice.
+    expect((await service().save(input({ coverKey: null }), adminId, post.id)).coverImage).toBeUndefined();
   });
 
   it("rejects, and deletes, a non-image uploaded as a cover", async () => {

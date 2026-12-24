@@ -53,5 +53,5 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env.production up -
 ## Événements de conversion
 
 Seul le nom de l'action est envoyé, jamais une donnée personnelle : `contact_form_sent`, `newsletter_signup`,
-`whatsapp_click`, `phone_click`, `appointment_click`. Dans Plausible, les déclarer comme objectifs (« Custom event ») ;
+`whatsapp_click`, `phone_click`, `appointment_click`, `diagnostic_click`. Dans Plausible, les déclarer comme objectifs (« Custom event ») ;
 dans GA4, les marquer comme événements clés.

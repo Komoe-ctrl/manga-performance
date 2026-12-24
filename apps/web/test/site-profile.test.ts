@@ -46,8 +46,8 @@ afterAll(shutdown);
 describe("the public profile (recette B1 and B5)", () => {
   it("offers the defaults to a visitor before anything is configured: 10+ years, nothing legal, no case study, no FAQ", async () => {
     const result = await profile.getPublicProfileAction();
-    expect(result).toMatchObject({ ok: true, data: { keyFigures: DEFAULT_KEY_FIGURES, legal: {} } });
-    if (result.ok) for (const page of Object.values(result.data.services)) expect(page).toEqual({ caseStudy: undefined, faq: [] });
+    expect(result).toMatchObject({ ok: true, data: { keyFigures: { experience: "10+", missions: undefined, sectors: undefined }, legal: {} } });
+    if (result.ok) for (const page of Object.values(result.data.services)) expect(page).toMatchObject({ caseStudy: undefined, delay: undefined, limits: [], faq: [] });
   });
 
   it("shows the key figures the consultant configured, and hides one that is emptied", async () => {
@@ -63,22 +63,22 @@ describe("the public profile (recette B1 and B5)", () => {
     const pages = defaultPublicPages();
     pages.legalForm = "[À fournir par le client]";
     pages.host = "Hébergeur Exemple";
-    pages.services["maitrise-des-couts"] = { caseStudy: { client: "Client fictif", summary: "Un résumé." }, faq: [{ question: "Une question ?", answer: "Une réponse." }, { question: "", answer: "" }] };
+    pages.services["maitrise-des-couts"] = { ...pages.services["maitrise-des-couts"]!, caseStudy: { client: "Client fictif", summary: "Un résumé." }, faq: [{ question: "Une question ?", answer: "Une réponse." }, { question: "", answer: "" }] };
     expect(await crm.saveSettingsAction(settings({ publicPages: pages }))).toMatchObject({ ok: true });
 
     actAs(null);
     const result = await profile.getPublicProfileAction();
     expect(result.ok && result.data.legal).toEqual({ host: "Hébergeur Exemple" });
-    expect(result.ok && result.data.services["maitrise-des-couts"]).toEqual({ caseStudy: { client: "Client fictif", summary: "Un résumé." }, faq: [{ question: "Une question ?", answer: "Une réponse." }] });
+    expect(result.ok && result.data.services["maitrise-des-couts"]).toMatchObject({ caseStudy: { client: "Client fictif", summary: "Un résumé." }, faq: [{ question: "Une question ?", answer: "Une réponse." }] });
     expect(JSON.stringify(result)).not.toMatch(/À fournir/);
   });
 
-  it("never exposes the rest of the settings (VAT, bank details, WhatsApp, follow-ups) to a visitor", async () => {
+  it("never exposes the rest of the settings (VAT, bank details, follow-ups) to a visitor", async () => {
     await asAdmin();
     await crm.saveSettingsAction(settings({ bankDetails: "IBAN SECRET 1234", vatPercent: 18, invoiceMentions: "Mention interne" }));
     actAs(null);
     const text = JSON.stringify(await profile.getPublicProfileAction());
-    for (const secret of ["IBAN SECRET", "Mention interne", "bankDetails", "vatPercent", "whatsapp", "followUps", "invoiceMentions"]) expect(text).not.toContain(secret);
+    for (const secret of ["IBAN SECRET", "Mention interne", "bankDetails", "vatPercent", "followUps", "invoiceMentions"]) expect(text).not.toContain(secret);
     // And the editor's read of the settings stays closed to a visitor.
     expect(await crm.getSettingsAction()).toMatchObject({ ok: false, code: "UNAUTHENTICATED" });
   });
@@ -90,6 +90,14 @@ describe("the public profile (recette B1 and B5)", () => {
     await db().setting.upsert({ where: { key: "cabinet" }, create: { key: "cabinet", value: { cabinetName: "Cabinet" } }, update: { value: { cabinetName: "Cabinet" } } });
     const loaded = await crm.getSettingsAction();
     expect(loaded).toMatchObject({ ok: true, data: { cabinetName: "Cabinet", keyFigures: DEFAULT_KEY_FIGURES } });
+
+    // A row saved before the pages became editable keeps everything it holds, nested values included.
+    const old = { cabinetName: "Cabinet", bankDetails: "IBAN", publicPages: { legalForm: "", publicationDirector: "", host: "Hébergeur", privacyText: "", services: { tresorerie: { caseStudy: { client: "C", summary: "S" }, faq: [] } } } };
+    await db().setting.update({ where: { key: "cabinet" }, data: { value: old } });
+    const upgraded = await crm.getSettingsAction();
+    expect(upgraded).toMatchObject({ ok: true, data: { bankDetails: "IBAN", editorialVoice: "je", publicPages: { host: "Hébergeur", hostAddress: "", services: { tresorerie: { caseStudy: { client: "C" } } } } } });
+    expect(upgraded.ok && upgraded.data.publicPages.services["tresorerie"]!.problem).toBe(defaultPublicPages().services["tresorerie"]!.problem);
+    if (upgraded.ok) expect(await crm.saveSettingsAction(upgraded.data)).toMatchObject({ ok: true });
   });
 });
 

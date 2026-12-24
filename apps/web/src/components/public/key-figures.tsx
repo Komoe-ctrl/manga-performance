@@ -1,19 +1,12 @@
-"use client";
-
-import { useAsync } from "@/lib/hooks/use-async";
-import { getPublicProfile } from "@/lib/services";
+import type { PublicProfile } from "@/lib/content/public-profile";
 import { EXPERTISE_FIGURE, KEY_FIGURE_LABELS } from "@/lib/content/site";
 import { Section } from "./section";
 import { CountUp } from "./motion-client";
 
 /**
- * Chiffres clés de l'accueil, édités dans l'admin (Paramètres → Profil du cabinet). Un chiffre laissé vide est masqué ;
- * rien ne s'affiche avant que les valeurs configurées soient connues, pour que le compteur finisse toujours sur elles.
+ * Chiffres clés de l'accueil, édités dans l'admin (Paramètres → Profil du cabinet). Un chiffre laissé vide est masqué.
  */
-export function KeyFigures() {
-  const profile = useAsync(getPublicProfile);
-  if (profile.status !== "success") return null;
-  const k = profile.data.keyFigures;
+export function KeyFigures({ figures: k }: { figures: PublicProfile["keyFigures"] }) {
   const figures = [
     k.experience ? { value: k.experience, label: KEY_FIGURE_LABELS.experience } : null,
     k.missions ? { value: k.missions, label: KEY_FIGURE_LABELS.missions } : null,
@@ -23,7 +16,7 @@ export function KeyFigures() {
 
   return (
     <Section tone="muted">
-      <dl className="reveal grid grid-cols-2 gap-6 text-center md:grid-cols-4">
+      <dl className="reveal flex flex-wrap justify-center gap-x-16 gap-y-6 text-center">
         {figures.map((f) => (
           <div key={f.label}>
             <dd className="text-4xl font-extrabold text-primary md:text-5xl"><CountUp value={f.value} /></dd>

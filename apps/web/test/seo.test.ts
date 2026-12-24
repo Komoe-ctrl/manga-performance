@@ -4,7 +4,7 @@ import { eventOfLink } from "@/lib/analytics/events";
 import { defaultIdentity } from "@/lib/content/public-profile";
 import { services } from "@/lib/content/site";
 import { analyticsCsp, readSiteBuildConfig, robotsHeaders } from "@/lib/seo/build-config";
-import { breadcrumbJsonLd, organizationJsonLd, personJsonLd, serviceJsonLd } from "@/lib/seo/json-ld";
+import { articleJsonLd, breadcrumbJsonLd, organizationJsonLd, personJsonLd, serviceJsonLd } from "@/lib/seo/json-ld";
 import { PAGE_SEO, buildMetadata, fullTitle, pageMetadata } from "@/lib/seo/pages";
 import { SITE_URL, absoluteUrl } from "@/lib/seo/site";
 
@@ -154,6 +154,12 @@ describe("structured data", () => {
     expect(serviceJsonLd(services[0]!, identity, [{ question: "Q ?", answer: "R." }]).map((d) => d["@type"])).toEqual(["Service", "FAQPage"]);
   });
 
+  it("describes an article with its own cover, or the share image of the site", () => {
+    const post = { id: "a", slug: "x", title: "Titre", excerpt: "Extrait", category: "data" as const, content: "", status: "publie" as const, publishedAt: "2026-02-01T00:00:00.000Z", updatedAt: "2026-03-01T00:00:00.000Z", seo: {} };
+    expect(articleJsonLd(post, identity)).toMatchObject({ "@type": "Article", headline: "Titre", description: "Extrait", url: `${SITE_URL}/blog/x`, image: `${SITE_URL}/opengraph-image`, datePublished: post.publishedAt, dateModified: post.updatedAt, author: { "@type": "Person", name: "Nom" } });
+    expect(articleJsonLd({ ...post, coverImage: "https://cdn.test/a.png", seo: { metaDescription: "Pour Google" } }, identity)).toMatchObject({ image: "https://cdn.test/a.png", description: "Pour Google" });
+  });
+
   it("builds the breadcrumb from the address", () => {
     expect(breadcrumbJsonLd("/services/tresorerie").itemListElement).toEqual([
       { "@type": "ListItem", position: 1, name: "Accueil", item: SITE_URL },
@@ -169,6 +175,7 @@ describe("audience measurement", () => {
     expect(eventOfLink({ href: "https://wa.me/2250700000000?text=x" })).toBe("whatsapp_click");
     expect(eventOfLink({ href: "tel:+2250700000000" })).toBe("phone_click");
     expect(eventOfLink({ href: `${SITE_URL}/contact`, analytics: "appointment" })).toBe("appointment_click");
+    expect(eventOfLink({ href: `${SITE_URL}/contact`, analytics: "diagnostic" })).toBe("diagnostic_click");
     // Sharing an article on WhatsApp is not a contact.
     expect(eventOfLink({ href: "https://wa.me/?text=article" })).toBeNull();
     expect(eventOfLink({ href: `${SITE_URL}/services` })).toBeNull();

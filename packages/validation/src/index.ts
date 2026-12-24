@@ -97,17 +97,62 @@ export const addFollowUpSchema = z.object({
 });
 
 const faqItemSchema = z.object({ question: text(200), answer: text(1000) });
+/** Une liste s'écrit une ligne par élément. */
 const servicePageSchema = z.object({
+  problem: text(2000),
+  steps: text(2000),
+  deliverables: text(2000),
+  delay: text(300),
+  clientInputs: text(2000),
+  limits: text(2000),
   caseStudy: z.object({ client: text(120), summary: text(1000) }),
   faq: z.array(faqItemSchema).max(6),
 });
 
 /** Contenu public édité dans l'admin : un champ vide = non fourni = non affiché sur le site. */
-export const publicPagesSchema = z.object({
+const formulaSchema = z.object({
+  name: text(80),
+  duration: text(60),
+  summary: text(300),
+  scope: text(1000),
+  deliverables: text(2000),
+  price: text(120),
+  paymentTerms: text(500),
+  deadlines: text(300),
+  revisions: text(200),
+  exclusions: text(1000),
+});
+
+const legalPagesSchema = z.object({
+  legalName: text(200),
   legalForm: text(300),
+  legalAddress: text(300),
+  rccm: text(100),
+  taxAccount: text(100),
   publicationDirector: text(200),
   host: text(300),
+  hostAddress: text(300),
+  hostContact: text(300),
+  intellectualProperty: text(5000),
+});
+
+const privacySchema = z.object({
+  controller: text(3000),
+  collected: text(3000),
+  purposes: text(3000),
+  legalBasis: text(3000),
+  retention: text(3000),
+  recipients: text(3000),
+  security: text(3000),
+  rights: text(3000),
+  cookies: text(3000),
+});
+
+export const publicPagesSchema = legalPagesSchema.extend({
   privacyText: text(5000),
+  privacy: privacySchema,
+  about: z.object({ outcomes: text(2000), method: text(3000), scopeStatement: text(3000), confidentiality: text(3000) }),
+  formulas: z.record(z.string().max(60), formulaSchema).refine((value) => Object.keys(value).length <= 6, "Trop de formules."),
   services: z.record(z.string().max(60), servicePageSchema).refine((value) => Object.keys(value).length <= 12, "Trop de pages."),
 });
 
@@ -138,6 +183,8 @@ export const settingsSchema = z.object({
   keyFigures: z.object({ experience: text(30), missions: text(30), sectors: text(30) }),
   publicPages: publicPagesSchema,
   publicIdentity: publicIdentitySchema,
+  /** « je » : les textes d'origine ; « nous » : la version proposée (apps/web/src/lib/content/voice.ts). */
+  editorialVoice: z.enum(["je", "nous"]),
 });
 
 export type CreateProspectInput = z.input<typeof createProspectSchema>;
@@ -271,8 +318,8 @@ export const blogPostInputSchema = z.object({
   /** TipTap JSON: the source of truth. The HTML is generated and sanitized by the server. */
   contentJson: z.record(z.string(), z.unknown()),
   status: z.enum(["brouillon", "publie"]),
-  /** Key of a cover uploaded under `public/blog/`. */
-  coverKey: z.string().max(300).optional(),
+  /** Key of a cover uploaded under `public/blog/`. Absent: unchanged. `null`: removed. */
+  coverKey: z.string().max(300).nullish(),
   metaTitle: optionalText(120),
   metaDescription: optionalText(300),
 });

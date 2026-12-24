@@ -1,11 +1,12 @@
-import { consultant } from "@/lib/content/profile";
-import { contactInfo, services, socialLinks } from "@/lib/content/site";
+import { consultant, formulas } from "@/lib/content/profile";
+import { contactInfo, DEFAULT_WHATSAPP_MESSAGE, services, socialLinks } from "@/lib/content/site";
 import { isProvided } from "@/lib/content/provided";
+import type { EditorialVoice } from "@/lib/content/voice";
 
 /*
- * Ce que le cabinet publie sur son site et qu'il édite dans l'admin (Paramètres) : chiffres clés, informations légales,
- * cas client et FAQ de chaque service. Tout ce qui n'est pas fourni reste vide ici, et n'est donc pas affiché
- * publiquement (voir `provided.ts`).
+ * Ce que le cabinet publie sur son site et qu'il édite dans l'admin (Paramètres) : chiffres clés, coordonnées, pages de
+ * service, page À propos, formules, mentions légales et confidentialité. Tout ce qui n'est pas fourni reste vide ici, et
+ * n'est donc pas affiché publiquement (voir `provided.ts`). Une liste se saisit une ligne par élément.
  */
 
 export interface KeyFigures {
@@ -20,15 +21,60 @@ export interface FaqItem {
 }
 
 export interface ServicePageContent {
+  problem: string;
+  steps: string;
+  deliverables: string;
+  delay: string;
+  clientInputs: string;
+  limits: string;
   caseStudy: { client: string; summary: string };
   faq: FaqItem[];
 }
 
-export interface PublicPages {
-  legalForm: string;
-  publicationDirector: string;
-  host: string;
+export interface FormulaContent {
+  name: string;
+  duration: string;
+  summary: string;
+  scope: string;
+  deliverables: string;
+  /** Prix indicatif ou fourchette, saisi par le client ; vide = « Sur devis ». */
+  price: string;
+  paymentTerms: string;
+  deadlines: string;
+  revisions: string;
+  exclusions: string;
+}
+
+const LEGAL_KEYS = ["legalName", "legalForm", "legalAddress", "rccm", "taxAccount", "publicationDirector", "host", "hostAddress", "hostContact", "intellectualProperty"] as const;
+export type LegalContent = Record<(typeof LEGAL_KEYS)[number], string>;
+
+/** Rubriques de la politique de confidentialité, dans l'ordre d'affichage. Leur texte est fourni ou validé par le client. */
+export const PRIVACY_SECTIONS = [
+  ["controller", "Responsable du traitement"],
+  ["collected", "Données collectées"],
+  ["purposes", "Finalités"],
+  ["legalBasis", "Base légale"],
+  ["retention", "Durées de conservation"],
+  ["recipients", "Destinataires"],
+  ["security", "Sécurité"],
+  ["rights", "Vos droits (loi ivoirienne n° 2013-450)"],
+  ["cookies", "Cookies et mesure d'audience"],
+] as const;
+export type PrivacyContent = Record<(typeof PRIVACY_SECTIONS)[number][0], string>;
+
+export interface AboutContent {
+  outcomes: string;
+  /** Une étape par ligne : « Titre » ou « Titre : description ». */
+  method: string;
+  scopeStatement: string;
+  confidentiality: string;
+}
+
+export interface PublicPages extends LegalContent {
   privacyText: string;
+  privacy: PrivacyContent;
+  about: AboutContent;
+  formulas: Record<string, FormulaContent>;
   services: Record<string, ServicePageContent>;
 }
 
@@ -54,16 +100,26 @@ export const defaultIdentitySettings = (): IdentitySettings => ({
 /** Nombre d'emplacements de FAQ proposés par page de service (3 à 4 questions). */
 export const FAQ_SLOTS = 4;
 
-/** TODO(client): valeurs par défaut. Le cahier des charges indiquait « 10+ ans » ; le reste est à confirmer. */
-export const DEFAULT_KEY_FIGURES: KeyFigures = { experience: "10+", missions: "50+", sectors: "7" };
+/** Seuls les « 10+ ans » viennent du cahier des charges. Les deux autres restent masqués tant que le client ne les a pas saisis. */
+export const DEFAULT_KEY_FIGURES: KeyFigures = { experience: "10+", missions: "", sectors: "" };
+
+const blank = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, ""])) as Record<K, string>;
 
 export const defaultPublicPages = (): PublicPages => ({
-  legalForm: "",
-  publicationDirector: "",
-  host: "",
+  ...blank(LEGAL_KEYS),
   privacyText: "",
+  privacy: blank(PRIVACY_SECTIONS.map(([key]) => key)),
+  about: {
+    outcomes: ["Diagnostic", "Rapport d'analyse", "Tableau de bord", "Plan d'action", "Suivi des recommandations"].join("\n"),
+    method: ["Cadrage", "Collecte et fiabilisation des données", "Analyse", "Restitution", "Accompagnement"].join("\n"),
+    scopeStatement: "",
+    confidentiality: "",
+  },
+  formulas: Object.fromEntries(
+    formulas.map((f) => [f.id, { name: f.name, duration: f.duration, summary: f.detail, ...blank(["scope", "deliverables", "price", "paymentTerms", "deadlines", "revisions", "exclusions"]) }]),
+  ),
   services: Object.fromEntries(
-    services.map((s) => [s.slug, { caseStudy: { client: "", summary: "" }, faq: Array.from({ length: FAQ_SLOTS }, () => ({ question: "", answer: "" })) }]),
+    services.map((s) => [s.slug, { problem: s.problem, steps: s.approach.join("\n"), deliverables: s.deliverables.join("\n"), delay: "", clientInputs: "", limits: "", caseStudy: { client: "", summary: "" }, faq: Array.from({ length: FAQ_SLOTS }, () => ({ question: "", answer: "" })) }]),
   ),
 });
 
@@ -78,14 +134,57 @@ export interface PublicIdentity {
   socialLinks: { label: string; href: string }[];
 }
 
+export interface PublicService {
+  problem?: string;
+  steps: string[];
+  deliverables: string[];
+  delay?: string;
+  clientInputs: string[];
+  limits: string[];
+  caseStudy?: { client: string; summary: string };
+  faq: FaqItem[];
+}
+
+export interface PublicFormula {
+  id: string;
+  name: string;
+  featured: boolean;
+  duration?: string;
+  summary?: string;
+  scope?: string;
+  deliverables: string[];
+  price?: string;
+  paymentTerms?: string;
+  deadlines?: string;
+  revisions?: string;
+  exclusions: string[];
+}
+
 export interface PublicProfile {
   identity: PublicIdentity;
+  voice: EditorialVoice;
+  whatsapp: { number?: string; message: string };
   keyFigures: Partial<KeyFigures>;
-  legal: { legalForm?: string; publicationDirector?: string; host?: string; privacyText?: string };
-  services: Record<string, { caseStudy?: { client: string; summary: string }; faq: FaqItem[] }>;
+  legal: Partial<LegalContent>;
+  privacy: { sections: { title: string; text: string }[]; extra?: string };
+  about: { outcomes: string[]; method: { title: string; text?: string }[]; scopeStatement?: string; confidentiality?: string };
+  formulas: PublicFormula[];
+  services: Record<string, PublicService>;
 }
 
 const only = <T extends string>(value: T): T | undefined => (isProvided(value) ? (value.trim() as T) : undefined);
+
+/** Texte saisi une ligne par élément : lignes vides et textes provisoires écartés, puce éventuelle retirée. */
+export const linesOf = (value: string): string[] =>
+  value
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*[-•*]\s+/, "").trim())
+    .filter(isProvided);
+
+const stepOf = (line: string): { title: string; text?: string } => {
+  const [, title, text] = /^(.+?)\s*:\s+(.+)$/.exec(line) ?? [];
+  return title && text ? { title, text } : { title: line };
+};
 
 interface CabinetContact {
   cabinetName: string;
@@ -112,22 +211,98 @@ export function toPublicIdentity({ cabinetName, address, phone, email, publicIde
 export const defaultIdentity = (): PublicIdentity =>
   toPublicIdentity({ cabinetName: "MANGA PERFORMANCE", address: contactInfo.address, phone: contactInfo.phone, email: contactInfo.email, publicIdentity: defaultIdentitySettings() });
 
-export function toPublicProfile(input: { keyFigures: KeyFigures; publicPages: PublicPages } & CabinetContact): PublicProfile {
+interface PublicSettings extends CabinetContact {
+  keyFigures: KeyFigures;
+  publicPages: PublicPages;
+  whatsappNumber: string;
+  whatsappMessage: string;
+  editorialVoice: EditorialVoice;
+}
+
+const toPublicService = (page: ServicePageContent): PublicService => ({
+  problem: only(page.problem),
+  steps: linesOf(page.steps),
+  deliverables: linesOf(page.deliverables),
+  delay: only(page.delay),
+  clientInputs: linesOf(page.clientInputs),
+  limits: linesOf(page.limits),
+  caseStudy: isProvided(page.caseStudy.client) && isProvided(page.caseStudy.summary) ? { client: page.caseStudy.client.trim(), summary: page.caseStudy.summary.trim() } : undefined,
+  faq: page.faq.filter((f) => isProvided(f.question) && isProvided(f.answer)).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })),
+});
+
+/** Une formule sans nom n'est pas publiée. */
+const toPublicFormulas = (contents: Record<string, FormulaContent>): PublicFormula[] =>
+  formulas.flatMap(({ id, featured }) => {
+    const f = contents[id];
+    const name = f && only(f.name);
+    if (!name) return [];
+    return [
+      {
+        id,
+        name,
+        featured: featured === true,
+        duration: only(f.duration),
+        summary: only(f.summary),
+        scope: only(f.scope),
+        deliverables: linesOf(f.deliverables),
+        price: only(f.price),
+        paymentTerms: only(f.paymentTerms),
+        deadlines: only(f.deadlines),
+        revisions: only(f.revisions),
+        exclusions: linesOf(f.exclusions),
+      },
+    ];
+  });
+
+export function toPublicProfile(input: PublicSettings): PublicProfile {
   const { keyFigures, publicPages } = input;
   return {
     identity: toPublicIdentity(input),
+    voice: input.editorialVoice,
+    whatsapp: { number: only(input.whatsappNumber), message: only(input.whatsappMessage) ?? DEFAULT_WHATSAPP_MESSAGE },
     keyFigures: { experience: only(keyFigures.experience), missions: only(keyFigures.missions), sectors: only(keyFigures.sectors) },
-    legal: { legalForm: only(publicPages.legalForm), publicationDirector: only(publicPages.publicationDirector), host: only(publicPages.host), privacyText: only(publicPages.privacyText) },
-    services: Object.fromEntries(
-      Object.entries(publicPages.services).map(([slug, page]) => [
-        slug,
-        {
-          caseStudy: isProvided(page.caseStudy.client) && isProvided(page.caseStudy.summary) ? { client: page.caseStudy.client.trim(), summary: page.caseStudy.summary.trim() } : undefined,
-          faq: page.faq.filter((f) => isProvided(f.question) && isProvided(f.answer)).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })),
-        },
-      ]),
-    ),
+    legal: Object.fromEntries(LEGAL_KEYS.map((key) => [key, only(publicPages[key])])),
+    privacy: {
+      sections: PRIVACY_SECTIONS.flatMap(([key, title]) => (isProvided(publicPages.privacy[key]) ? [{ title, text: publicPages.privacy[key].trim() }] : [])),
+      extra: only(publicPages.privacyText),
+    },
+    about: {
+      outcomes: linesOf(publicPages.about.outcomes),
+      method: linesOf(publicPages.about.method).map(stepOf),
+      scopeStatement: only(publicPages.about.scopeStatement),
+      confidentiality: only(publicPages.about.confidentiality),
+    },
+    formulas: toPublicFormulas(publicPages.formulas),
+    services: Object.fromEntries(Object.entries(publicPages.services).map(([slug, page]) => [slug, toPublicService(page)])),
   };
+}
+
+/** Quand les Paramètres ne peuvent pas être lus : les textes d'origine, sans aucun chiffre. */
+export const fallbackProfile = (): PublicProfile =>
+  toPublicProfile({
+    cabinetName: "MANGA PERFORMANCE",
+    address: contactInfo.address,
+    phone: contactInfo.phone,
+    email: contactInfo.email,
+    whatsappNumber: contactInfo.whatsappNumber,
+    whatsappMessage: DEFAULT_WHATSAPP_MESSAGE,
+    keyFigures: { experience: "", missions: "", sectors: "" },
+    publicPages: defaultPublicPages(),
+    publicIdentity: defaultIdentitySettings(),
+    editorialVoice: "je",
+  });
+
+/**
+ * Paramètres enregistrés avant l'ajout d'un champ : le champ absent prend sa valeur d'origine, tout ce qui est
+ * enregistré est conservé (un texte vidé exprès reste vide).
+ */
+export function withDefaults<T>(defaults: T, stored: unknown): T {
+  const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (stored === undefined) return defaults;
+  if (!isObject(defaults) || !isObject(stored)) return stored as T;
+  const merged: Record<string, unknown> = { ...stored };
+  for (const [key, value] of Object.entries(defaults)) merged[key] = withDefaults(value, stored[key]);
+  return merged as T;
 }
 
 /** Données structurées Google d'une FAQ (JSON-LD `FAQPage`) ; `null` tant qu'aucune question n'est fournie. */

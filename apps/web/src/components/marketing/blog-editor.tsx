@@ -7,8 +7,9 @@ import StarterKit from "@tiptap/starter-kit";
 import { Bold, Eye, FileCheck2, Heading2, ImagePlus, Italic, List, ListOrdered, Redo2, Save, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAsync } from "@/lib/hooks/use-async";
-import { createBlogPost, getBlogPostForEdit, updateBlogPost, type BlogDraft } from "@/lib/services";
+import { createBlogPost, getBlogPostForEdit, updateBlogPost, uploadBlogCover, type BlogDraft } from "@/lib/services";
 import { CATEGORY_LABELS } from "@/lib/constants";
+import { SITE_URL } from "@/lib/seo/site";
 import type { BlogPost } from "@/lib/types";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ const slugify = (title: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 
-const plainText = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/s+/g, " ").trim();
+const plainText = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
 function ToolbarButton({ label, active, onClick, children }: { label: string; active?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -63,6 +64,7 @@ function Editor({ initial, id }: { initial: BlogDraft; id?: string }) {
   const [draft, setDraft] = useState<BlogDraft>(initial);
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [saved, setSaved] = useState(initial);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
@@ -95,6 +97,19 @@ function Editor({ initial, id }: { initial: BlogDraft; id?: string }) {
   const words = plainText(draft.content).split(" ").filter(Boolean).length;
   const set = <K extends keyof BlogDraft>(k: K, v: BlogDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const setSeo = (k: "metaTitle" | "metaDescription", v: string) => setDraft((d) => ({ ...d, seo: { ...d.seo, [k]: v } }));
+
+  const addCover = async (file: File) => {
+    setUploading(true);
+    try {
+      const { key, previewUrl } = await uploadBlogCover(file);
+      setDraft((d) => ({ ...d, coverImage: previewUrl, coverKey: key }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Envoi impossible, réessayez.");
+    } finally {
+      setUploading(false);
+      if (coverInput.current) coverInput.current.value = "";
+    }
+  };
 
   const save = async (status: BlogPost["status"]) => {
     if (draft.title.trim().length < 3) return toast.error("Le titre est requis");
@@ -168,10 +183,7 @@ function Editor({ initial, id }: { initial: BlogDraft; id?: string }) {
                 size="icon"
                 aria-label="Retirer l'image de couverture"
                 className="absolute right-2 top-2 bg-background/90"
-                onClick={() => {
-                  set("coverImage", undefined);
-                  if (coverInput.current) coverInput.current.value = "";
-                }}
+                onClick={() => setDraft((d) => ({ ...d, coverImage: undefined, coverKey: null }))}
               >
                 <X className="h-4 w-4" aria-hidden />
               </Button>
@@ -179,8 +191,8 @@ function Editor({ initial, id }: { initial: BlogDraft; id?: string }) {
           ) : (
             <label htmlFor="post-cover" className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-within:ring-2 focus-within:ring-accent">
               <ImagePlus className="h-5 w-5" aria-hidden />
-              Ajouter une image
-              <span className="text-xs">PNG ou JPG</span>
+              {uploading ? "Envoi en cours…" : "Ajouter une image"}
+              <span className="text-xs">PNG ou JPG, 1200 × 630 conseillé : aussi utilisée au partage</span>
             </label>
           )}
           <input
@@ -188,10 +200,11 @@ function Editor({ initial, id }: { initial: BlogDraft; id?: string }) {
             id="post-cover"
             type="file"
             accept="image/png,image/jpeg"
+            disabled={uploading}
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) set("coverImage", URL.createObjectURL(file)); // aperçu local, aucun stockage
+              if (file) void addCover(file);
             }}
           />
         </div>
@@ -206,15 +219,15 @@ function Editor({ initial, id }: { initial: BlogDraft; id?: string }) {
           </Field>
           <Counter value={draft.seo.metaDescription?.length ?? 0} max={160} />
           <div className="rounded-md border border-border bg-muted/40 p-3" aria-label="Aperçu dans Google">
-            <p className="truncate text-xs text-success">manga-performance.example › blog › {slugify(draft.title) || "titre-de-l-article"}</p>
+            <p className="truncate text-xs text-success">{new URL(SITE_URL).host} › blog › {slugify(draft.title) || "titre-de-l-article"}</p>
             <p className="truncate text-base font-medium text-[#1a0dab]">{draft.seo.metaTitle || draft.title || "Titre de l'article"}</p>
             <p className="line-clamp-2 text-xs text-muted-foreground">{draft.seo.metaDescription || draft.excerpt || "La description apparaît ici dans les résultats de recherche."}</p>
           </div>
         </fieldset>
         <div className="sticky bottom-0 flex flex-col gap-2 bg-background/95 py-3 backdrop-blur">
           <Button variant="soft" onClick={() => setPreview(true)}><Eye className="h-4 w-4" aria-hidden /> Prévisualiser</Button>
-          <Button variant="outline" loading={saving} onClick={() => save("brouillon")}><Save className="h-4 w-4" aria-hidden /> Enregistrer le brouillon</Button>
-          <Button variant="accent" loading={saving} onClick={() => save("publie")}><FileCheck2 className="h-4 w-4" aria-hidden /> {draft.status === "publie" ? "Mettre à jour" : "Publier"}</Button>
+          <Button variant="outline" disabled={uploading} loading={saving} onClick={() => save("brouillon")}><Save className="h-4 w-4" aria-hidden /> Enregistrer le brouillon</Button>
+          <Button variant="accent" disabled={uploading} loading={saving} onClick={() => save("publie")}><FileCheck2 className="h-4 w-4" aria-hidden /> {draft.status === "publie" ? "Mettre à jour" : "Publier"}</Button>
         </div>
       </aside>
 

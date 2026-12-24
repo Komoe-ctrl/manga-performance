@@ -3,8 +3,12 @@ import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { toPublicPost } from "@/lib/content/blog";
 import { excerptFromContent, hasPlaceholder, isProvided, textOfHtml } from "@/lib/content/provided";
-import { DEFAULT_KEY_FIGURES, FAQ_SLOTS, defaultIdentitySettings, defaultPublicPages, faqJsonLd, toPublicProfile } from "@/lib/content/public-profile";
+import { DEFAULT_KEY_FIGURES, FAQ_SLOTS, defaultIdentitySettings, defaultPublicPages, fallbackProfile, faqJsonLd, linesOf, toPublicProfile, withDefaults } from "@/lib/content/public-profile";
 import { services } from "@/lib/content/site";
+import { answerFor, type ChatSite } from "@/lib/content/chat-kb";
+import { voiceText } from "@/lib/content/voice";
+import { whatsAppUrl } from "@/lib/content/whatsapp";
+import { publicNavFor } from "@/lib/nav";
 import { blogPosts } from "@/lib/mock/business";
 import type { BlogPost } from "@/lib/types";
 import { COUNT_UP_MS, countUpAt, parseCountUp } from "@/lib/utils/count-up";
@@ -12,7 +16,7 @@ import { COUNT_UP_MS, countUpAt, parseCountUp } from "@/lib/utils/count-up";
 const SRC = resolve(import.meta.dirname, "../src");
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
 
-const contact = { cabinetName: "Cabinet", address: "Abidjan, Côte d'Ivoire", phone: "", email: "", publicIdentity: defaultIdentitySettings() };
+const contact = { cabinetName: "Cabinet", address: "Abidjan, Côte d'Ivoire", phone: "", email: "", whatsappNumber: "", whatsappMessage: "", editorialVoice: "je" as const, publicIdentity: defaultIdentitySettings() };
 
 const post = (over: Partial<BlogPost> = {}): BlogPost => ({
   id: "b",
@@ -46,17 +50,23 @@ describe("what counts as provided (recette B1)", () => {
     const profile = toPublicProfile({ ...contact, keyFigures: { experience: "12+", missions: "", sectors: "[À fournir par le client]" }, publicPages: pages });
 
     expect(profile.keyFigures).toEqual({ experience: "12+", missions: undefined, sectors: undefined });
-    expect(profile.legal).toEqual({ legalForm: undefined, publicationDirector: undefined, host: "Hébergeur Exemple", privacyText: undefined });
-    expect(profile.services["tresorerie"]).toEqual({ caseStudy: undefined, faq: [{ question: "Une question ?", answer: "Une réponse." }] });
-    expect(profile.services["business-plan-bancable"]).toEqual({ caseStudy: undefined, faq: [] });
+    expect(profile.legal).toEqual({ host: "Hébergeur Exemple" });
+    expect(profile.services["tresorerie"]).toMatchObject({ caseStudy: undefined, faq: [{ question: "Une question ?", answer: "Une réponse." }] });
+    expect(profile.services["business-plan-bancable"]).toMatchObject({ caseStudy: undefined, faq: [] });
     expect(JSON.stringify(profile)).not.toMatch(/À fournir/);
   });
 
   it("starts with nothing to show for what is not yet known, and the 10+ years of the brief for the key figures", () => {
     const profile = toPublicProfile({ ...contact, keyFigures: DEFAULT_KEY_FIGURES, publicPages: defaultPublicPages() });
-    expect(DEFAULT_KEY_FIGURES.experience).toBe("10+");
+    expect(DEFAULT_KEY_FIGURES).toEqual({ experience: "10+", missions: "", sectors: "" }); // the other two are not confirmed
     expect(profile.legal).toEqual({});
-    for (const s of services) expect(profile.services[s.slug]).toEqual({ caseStudy: undefined, faq: [] });
+    expect(profile.privacy).toEqual({ sections: [], extra: undefined });
+    expect(profile.about).toMatchObject({ scopeStatement: undefined, confidentiality: undefined });
+    for (const f of profile.formulas) expect(f).toMatchObject({ price: undefined, scope: undefined, paymentTerms: undefined, exclusions: [] });
+    for (const s of services) {
+      // The texts of the site stay as they were; what was never provided stays hidden.
+      expect(profile.services[s.slug]).toEqual({ problem: s.problem, steps: s.approach, deliverables: s.deliverables, delay: undefined, clientInputs: [], limits: [], caseStudy: undefined, faq: [] });
+    }
     expect(defaultPublicPages().services[services[0]!.slug]!.faq).toHaveLength(FAQ_SLOTS);
   });
 
@@ -68,6 +78,63 @@ describe("what counts as provided (recette B1)", () => {
       expect(text, `${file} renders the TBD placeholder`).not.toMatch(/\bTBD\b/);
       expect(text, `${file} contains « À fournir »`).not.toMatch(/À fournir/);
     }
+  });
+});
+
+describe("editable public pages (lot B)", () => {
+  it("reads a list one line at a time, without blanks, bullets or placeholders", () => {
+    expect(linesOf("Un\r\n\n - Deux \n• Trois\n[À fournir par le client]")).toEqual(["Un", "Deux", "Trois"]);
+    expect(linesOf("")).toEqual([]);
+  });
+
+  it("publishes what the cabinet wrote on formulas, the about page and the privacy policy, and nothing else", () => {
+    const pages = defaultPublicPages();
+    pages.formulas["diagnostic-express"] = { ...pages.formulas["diagnostic-express"]!, price: "Prix saisi", exclusions: "A\nB" };
+    pages.formulas["pilotage-complet"]!.name = " ";
+    pages.about.method = "Cadrage : ce qui est cadré\nAnalyse";
+    pages.privacy.retention = "Une durée.";
+    const profile = toPublicProfile({ ...contact, keyFigures: DEFAULT_KEY_FIGURES, publicPages: pages });
+    expect(profile.formulas.map((f) => f.id)).toEqual(["diagnostic-express", "abonnement-mensuel"]);
+    expect(profile.formulas[0]).toMatchObject({ price: "Prix saisi", exclusions: ["A", "B"] });
+    expect(profile.about.method).toEqual([{ title: "Cadrage", text: "ce qui est cadré" }, { title: "Analyse" }]);
+    expect(profile.privacy.sections).toEqual([{ title: "Durées de conservation", text: "Une durée." }]);
+  });
+
+  it("completes settings saved before a field existed, and never loses or refills what was saved", () => {
+    const defaults = { name: "d", pages: { a: "a", b: "b" }, list: [1] };
+    expect(withDefaults(defaults, { name: "saved", pages: { a: "" }, list: [] })).toEqual({ name: "saved", pages: { a: "", b: "b" }, list: [] });
+    expect(withDefaults(defaults, undefined)).toEqual(defaults);
+  });
+
+  it("shows no figure when the settings cannot be read", () => {
+    expect(fallbackProfile().keyFigures).toEqual({});
+  });
+
+  it("builds the WhatsApp link from the settings, and none without a number", () => {
+    expect(whatsAppUrl({ number: "2250700000000", message: "Bonjour à vous" })).toBe("https://wa.me/2250700000000?text=Bonjour%20%C3%A0%20vous");
+    expect(whatsAppUrl({ message: "x" })).toBeUndefined();
+  });
+
+  it("changes the first person only when the cabinet chooses to", () => {
+    expect(voiceText("keyMissions", "je")).toBe("Mes missions clés");
+    expect(voiceText("keyMissions", "nous")).toBe("Nos missions clés");
+  });
+
+  it("lets the chatbot speak from the settings, and never sends to an empty blog", () => {
+    const site: ChatSite = { voice: "nous", formulas: [], address: "Adresse saisie", phone: "+225 01", email: "contact@test.example", hasBlog: false };
+    expect(answerFor("quelle est votre adresse", site).text).toContain("Adresse saisie");
+    expect(answerFor("votre email", site).text).toContain("contact@test.example");
+    expect(answerFor("quels secteurs", site).text).toMatch(/^Nous intervenons/);
+    for (const question of ["blog", "audit"]) {
+      expect((answerFor(question, site).links ?? []).map((l) => l.href)).not.toContain("/blog");
+      expect(answerFor(question, { ...site, hasBlog: true }).links?.map((l) => l.href)).toContain("/blog");
+    }
+    expect(answerFor("whatsapp", site).links?.[0]?.href).toBe("/contact");
+  });
+
+  it("keeps the blog out of the menu until an article is published", () => {
+    expect(publicNavFor(false).map((i) => i.href)).not.toContain("/blog");
+    expect(publicNavFor(true).map((i) => i.href)).toContain("/blog");
   });
 });
 
