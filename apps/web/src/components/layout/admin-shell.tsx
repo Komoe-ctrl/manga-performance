@@ -158,6 +158,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <LogOut className="h-4 w-4" aria-hidden /> Déconnexion
           </button>
         </header>
+        {session.readOnly && (
+          <p role="note" className="border-b border-border bg-muted px-4 py-2 text-sm md:px-6">
+            Compte d&apos;audit temporaire, en lecture seule : les modifications, exports et téléchargements sont refusés, et chaque consultation est inscrite au journal.
+          </p>
+        )}
         <main id="contenu" tabIndex={-1} className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

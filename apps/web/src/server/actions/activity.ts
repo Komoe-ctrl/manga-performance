@@ -7,7 +7,7 @@ import { createActivityService } from "../activity/activity-service";
 import { countFailedEmails } from "../activity/failed-emails";
 import { getPrisma } from "../db";
 import { createSettingsRepository } from "../repositories/settings";
-import { parseInput, runAdmin } from "./result";
+import { parseInput, runAdminRead } from "./result";
 
 const filtersSchema = z.object({
   category: z.string().refine(isActivityCategory).optional(),
@@ -19,12 +19,12 @@ const filtersSchema = z.object({
 
 /** Admin: the activity log. There is no action to change or delete an entry. */
 export async function listActivityAction(filters: unknown) {
-  return runAdmin(() => createActivityService({ prisma: getPrisma() }).list(parseInput(filtersSchema, filters)));
+  return runAdminRead("listActivity", () => createActivityService({ prisma: getPrisma() }).list(parseInput(filtersSchema, filters)));
 }
 
 /** Admin dashboard: what the firm still has to do, and the emails that never left. */
 export async function listAdminAlertsAction() {
-  return runAdmin(async () => {
+  return runAdminRead("listAdminAlerts", async () => {
     const [settings, failed] = await Promise.all([createSettingsRepository(getPrisma()).get(), countFailedEmails(getPrisma())]);
     return [...failedEmailsAlert(failed), ...contentAlerts(settings)];
   });

@@ -19,7 +19,7 @@ function walk(dir: string, match: (path: string) => boolean): string[] {
 const read = (path: string) => readFileSync(path, "utf8");
 const rel = (path: string) => relative(SRC, path).replaceAll("\\", "/");
 
-const GUARD = /\b(runAdmin|runAdminOrClient|runClient|runDirection|requireAdmin|requireClient|requireAdminOrClient|requireAdminOrDirection)\(/;
+const GUARD = /\b(runAdmin|runAdminRead|runReaderOrClient|requireAdminReader|runAdminOrClient|runClient|runDirection|requireAdmin|requireClient|requireAdminOrClient|requireAdminOrDirection)\(/;
 
 /** Public on purpose. Each has its own protection, named here. */
 const PUBLIC_ACTIONS: Record<string, string> = {
@@ -69,6 +69,25 @@ describe("Server Actions", () => {
       });
     }
   }
+
+  // The external auditor passes these guards: a change, an export or a download behind them would be open to that account.
+  const READER = /\b(runAdminRead|runReaderOrClient|requireAdminReader|requireReaderOrClient)\b/;
+
+  it("opens only reads to the external auditor", () => {
+    const opened = files.flatMap((f) => read(f).split(/^export async function /m).slice(1)).filter((chunk) => READER.test(chunk));
+    expect(opened.length).toBeGreaterThanOrEqual(36);
+    for (const chunk of opened) {
+      const name = chunk.slice(0, chunk.indexOf("("));
+      expect(name).toMatch(/^(list|get|next|publicFilesUrl)/);
+      expect(chunk, `${name} must be logged under its own name`).toContain(`"${name.replace(/Action$/, "")}"`);
+      expect(chunk, name).not.toMatch(/\.(create|save|update|delete|remove|set|send|publish|issue|record|cancel|mark|import|request|download|export|recompute|validate)\w*\(/);
+    }
+  });
+
+  it("opens no route to the external auditor: exports and downloads are all routes", () => {
+    for (const route of walk(join(SRC, "app/api"), (p) => p.endsWith("route.ts"))) expect(read(route), rel(route)).not.toMatch(READER);
+    expect(read(join(SRC, "server/client-space/download-route.ts"))).not.toMatch(READER);
+  });
 
   it("keeps the reviewed public list honest", () => {
     const all = files.flatMap((f) => [...read(f).matchAll(/^export async function (\w+)/gm)].map((m) => m[1]));

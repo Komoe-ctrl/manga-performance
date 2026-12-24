@@ -1,8 +1,8 @@
 import type { ClientRole } from "@manga/core/roles";
-import { authClient, fetchCurrentUser } from "@/lib/auth/auth-client";
-import { REQUIRE_ADMIN_TWO_FACTOR } from "@/lib/auth/two-factor-policy";
+import { authClient, backOfficeSession, fetchCurrentUser, opensBackOffice } from "@/lib/auth/auth-client";
 import * as accountActions from "@/server/actions/auth";
 import { getMyCompanyAction } from "@/server/actions/client-space";
+import type { Session } from "@/lib/types";
 import { USE_DB } from "./data-source";
 
 export type AdminSignInResult =
@@ -29,11 +29,16 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
   }
 
   const user = await fetchCurrentUser();
-  if (user?.role !== "ADMIN") {
+  if (!opensBackOffice(user)) {
     await authClient.signOut();
     return { status: "error", message: "Cet espace est réservé au consultant." };
   }
-  return user.twoFactorEnabled || !REQUIRE_ADMIN_TWO_FACTOR ? { status: "ok" } : { status: "enroll" };
+  return backOfficeSession(user) ? { status: "ok" } : { status: "enroll" };
+}
+
+/** The session to open once every step is passed: tells the consultant from a read-only auditor. */
+export async function currentBackOfficeSession(): Promise<NonNullable<Session>> {
+  return (USE_DB ? backOfficeSession(await fetchCurrentUser().catch(() => null)) : null) ?? { role: "consultant" };
 }
 
 /** Second step of the sign-in: the 6-digit authenticator code, or a single-use backup code (`abcde-fghij`). */

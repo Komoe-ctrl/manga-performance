@@ -23,6 +23,8 @@ l'admin.
 - [ ] Validation du texte du nouveau service « Audit & Contrôle interne », en brouillon
 - [ ] Confirmation des informations déjà affichées
 - [ ] Un vrai message envoyé depuis le formulaire en ligne, et reçu
+- [ ] Sauvegardes copiées chez un autre fournisseur que le serveur
+- [ ] Téléphone du consultant enregistré pour la double authentification
 
 ## 1. Coordonnées et identité
 
@@ -225,6 +227,10 @@ La facture normalisée électronique (FNE) n'est pas reliée au site : vérifier
 ## 12. Accès et sécurité
 
 - [ ] Envoyer un vrai message depuis la page Contact, puis vérifier l'admin et la boîte email. Priorité 1.
+- [ ] Accès d'un auditeur, si un nouvel audit est prévu : donner son nom et la date de fin (7 jours au plus). Il verra les vraies données : lui faire signer un engagement de confidentialité avant. Priorité 2.
+- [ ] Autoriser la fermeture de la connexion au serveur par mot de passe (la clé suffit). Priorité 1.
+- [ ] Dire quand ouvrir l'espace client au public : il est fermé aujourd'hui. Priorité 2.
+- [ ] Confirmer la durée d'une session client : 7 jours aujourd'hui, puis nouvelle connexion. Priorité 2.
 - [ ] Installer une application d'authentification avant la prochaine connexion à l'admin : elle est désormais obligatoire. Garder les codes de secours en lieu sûr. Priorité 1.
 - [ ] Ouvrir un stockage de sauvegarde chez un autre fournisseur. Priorité 1.
 - [ ] Activer les sauvegardes automatiques du serveur dans Hostinger. Priorité 1.

@@ -1,6 +1,7 @@
 /** Vocabulaire du journal d'activité, partagé par le serveur et l'écran d'administration. */
 export const ACTIVITY_CATEGORIES = {
   acces: "Connexions et accès",
+  audit: "Audit externe",
   comptes: "Comptes",
   livrables: "Livrables et fichiers",
   exports: "Exports",
@@ -26,6 +27,10 @@ export const ACTIVITY_ACTIONS: Record<string, { label: string; category: Activit
   "auth.password.reset_requested": { label: "Lien de réinitialisation envoyé", category: "acces" },
   "auth.password.reset": { label: "Mot de passe réinitialisé", category: "acces" },
   "auth.password.created": { label: "Compte activé (mot de passe choisi)", category: "comptes" },
+  "audit.accounts.created": { label: "Comptes d'audit créés", category: "audit" },
+  "audit.accounts.revoked": { label: "Comptes d'audit fermés", category: "audit" },
+  "audit.read": { label: "Consultation par l'auditeur", category: "audit" },
+  "audit.refused": { label: "Action refusée à l'auditeur", category: "audit" },
   "client.access.invited": { label: "Compte créé et invité", category: "comptes" },
   "client.access.granted": { label: "Accès client ouvert", category: "comptes" },
   "client.access.revoked": { label: "Accès client fermé", category: "comptes" },

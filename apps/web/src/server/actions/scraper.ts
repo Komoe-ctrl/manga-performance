@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getScrape } from "../scraper/instance";
-import { parseInput, runAdmin } from "./result";
+import { parseInput, runAdmin, runAdminRead } from "./result";
 
 const idSchema = z.string().min(1).max(64);
 
@@ -13,15 +13,15 @@ export async function createScrapeJobAction(input: unknown) {
 }
 
 export async function listScrapeJobsAction() {
-  return runAdmin(() => getScrape().listJobs());
+  return runAdminRead("listScrapeJobs", () => getScrape().listJobs());
 }
 
 export async function getScrapeJobAction(id: unknown) {
-  return runAdmin(() => getScrape().getJob(parseInput(idSchema, id)));
+  return runAdminRead("getScrapeJob", () => getScrape().getJob(parseInput(idSchema, id)));
 }
 
 export async function listScrapeResultsAction(jobId: unknown) {
-  return runAdmin(() => getScrape().listResults(parseInput(idSchema, jobId)));
+  return runAdminRead("listScrapeResults", () => getScrape().listResults(parseInput(idSchema, jobId)));
 }
 
 export async function importScrapeResultsAction(ids: unknown) {

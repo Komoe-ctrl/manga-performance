@@ -28,6 +28,11 @@ function detailsOf(action: string, entityId: string, diff: Prisma.JsonValue | nu
     const value = data[field];
     if (typeof value === "string" && words[value]) parts.push(words[value]);
   }
+  if (action.startsWith("audit.")) {
+    if (typeof data.page === "string") parts.push(`page ${data.page}`);
+    if (typeof data.operation === "string") parts.push(data.operation);
+    if (typeof data.expiresAt === "string") parts.push(`jusqu'au ${data.expiresAt.slice(0, 10)}`);
+  }
   if (typeof data.number === "string") parts.push(`n° ${data.number}`);
   if (typeof data.format === "string") parts.push(data.format.toUpperCase());
   if (typeof data.rows === "number") parts.push(`${data.rows} ligne(s)`);

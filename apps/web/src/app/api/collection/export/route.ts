@@ -22,7 +22,7 @@ const param = (params: URLSearchParams, name: string) => {
 export async function GET(request: Request) {
   await connection();
   try {
-    const session = await requireAdminOrClient();
+    const session = await requireAdminOrClient("export collecte");
     const params = new URL(request.url).searchParams;
     const filters: ExportFilters = {
       templateId: param(params, "templateId") ?? "",

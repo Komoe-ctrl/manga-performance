@@ -100,7 +100,35 @@ Depuis la fiche prospect : **Exporter les données** (JSON complet) et **Anonymi
 conservées). Voir le README, section « Exports et données personnelles ». Chaque action est inscrite dans le journal
 d'audit. La déclaration auprès de l'ARTCI et les textes juridiques relèvent du client.
 
-## 8. Rotation des secrets
+## 8. Accès temporaire pour un auditeur
+
+Deux comptes à durée limitée, créés depuis le serveur uniquement (aucune page du site ne le permet) :
+
+- **back-office en lecture seule** (`ADMIN_AUDIT`) : tout voir, ne rien modifier, exporter ni télécharger. Double
+  authentification obligatoire à la première connexion. Chaque consultation et chaque refus sont inscrits au journal
+  d'activité, rubrique « Audit externe » ;
+- **client fictif** : deux hôtels fictifs, un dépôt validé et un rejeté, un livrable, deux messages.
+
+```bash
+docker compose <options habituelles> exec web pnpm audit:accounts 2026-12-31   # accès jusqu'à la fin de ce jour, 7 jours au plus
+docker compose <options habituelles> exec web pnpm audit:revoke                # ferme tout, immédiatement
+```
+
+À savoir :
+
+- L'auditeur **voit les vraies données** des prospects et des clients. N'ouvrir cet accès qu'à une personne tenue à la
+  confidentialité, pour la durée strictement utile.
+- Les mots de passe s'affichent **une seule fois**, dans le terminal ; la commande refuse une sortie redirigée. Les
+  transmettre par un moyen privé, jamais dans le même message que l'adresse du site.
+- Relancer `audit:accounts` ferme d'abord les comptes précédents.
+- Passé la date, les deux comptes sont refusés sans aucune action. Lancer quand même `audit:revoke` à la fin de l'audit :
+  il retire aussi le client fictif des écrans.
+- Tant que `CLIENT_PORTAL_ENABLED=false`, le compte client ne peut pas se connecter.
+- Le consultant reçoit un email de résultats à valider, au nom d'un « Hôtel fictif » : c'est normal.
+- Aucun email ne part vers les adresses fictives (`@audit.invalid`), et aucune facture fictive n'est créée : la
+  numérotation des factures reste sans trou.
+
+## 9. Rotation des secrets
 
 - `INTERNAL_API_TOKEN` / `INTERNAL_API_HMAC_SECRET` : changer dans `.env.production`, puis `up -d` (web et scraper
   doivent recevoir la même valeur).

@@ -1,4 +1,5 @@
-import type { PrismaClient, Role } from "@manga/db";
+import type { AppRole } from "@manga/core";
+import type { PrismaClient } from "@manga/db";
 import type { AuthMailer } from "@/server/email/auth-mailer";
 import { getAuth } from "@/server/auth/instance";
 import { hashPassword } from "@/server/auth/password-hash";
@@ -62,7 +63,7 @@ export async function createClientCompany(name: string, deletedAt: Date | null =
 let counter = 0;
 
 export async function createUser(options: {
-  role: Role;
+  role: AppRole;
   email?: string;
   name?: string;
   clientId?: string;
@@ -91,7 +92,7 @@ export async function createUser(options: {
       },
     });
   }
-  return user;
+  return { ...user, role: options.role };
 }
 
 const ipHeaders = (ip: string) => new Headers({ "x-forwarded-for": ip });

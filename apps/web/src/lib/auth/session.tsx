@@ -5,9 +5,8 @@ import type { Session } from "@/lib/types";
 import { USE_DB } from "@/lib/services/data-source";
 import { resolveClientSession } from "@/lib/services/auth";
 import { isClientRole } from "@manga/core/roles";
-import { authClient, fetchCurrentUser } from "./auth-client";
+import { authClient, backOfficeSession, fetchCurrentUser } from "./auth-client";
 import { DEMO_SESSION_COOKIE } from "./gate";
-import { REQUIRE_ADMIN_TWO_FACTOR } from "./two-factor-policy";
 
 interface SessionContextValue {
   session: Session;
@@ -43,9 +42,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       fetchCurrentUser()
         .catch(() => null)
         .then(async (user) => {
-          let next: Session = null;
-          if (user?.role === "ADMIN" && (user.twoFactorEnabled || !REQUIRE_ADMIN_TWO_FACTOR)) next = { role: "consultant" };
-          else if (user && isClientRole(user.role)) {
+          let next: Session = backOfficeSession(user);
+          if (user && isClientRole(user.role)) {
             // The screens use the prospect id as client id: ask the server for the session's own.
             const client = await resolveClientSession();
             if (client.status === "ok") next = { role: "client", clientId: client.clientId, viewerRole: user.role };

@@ -38,6 +38,12 @@ describe("email.send", () => {
     expect(provider.sent).toHaveLength(0);
   });
 
+  it("never writes to the fictitious addresses of an audit", async () => {
+    const { deps, provider } = makeDeps();
+    await handleEmailSend({ ...reset, to: "client-fictif-1a2b@audit.invalid" }, deps);
+    expect(provider.sent).toHaveLength(0);
+  });
+
   it("rethrows transient provider failures so the job is retried", async () => {
     const { deps, provider } = makeDeps();
     provider.failures = [new Error("Brevo answered 503")];

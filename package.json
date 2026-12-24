@@ -19,6 +19,8 @@
     "db:deploy": "pnpm --filter @manga/db migrate:deploy",
     "db:seed": "pnpm --filter @manga/db seed",
     "db:seed:dev": "pnpm --filter @manga/db seed:dev",
+    "audit:accounts": "pnpm -C apps/web audit:accounts",
+    "audit:revoke": "pnpm -C apps/web audit:revoke",
     "storage:setup": "pnpm --filter @manga/web storage:setup",
     "e2e": "pnpm --filter @manga/web e2e"
   },

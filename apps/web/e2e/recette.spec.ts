@@ -238,3 +238,33 @@ test("no internal link of the public site is broken or goes through several redi
   expect(problems).toEqual([]);
   expect(seen.size).toBeGreaterThan(10);
 });
+
+test("no button of the public site does nothing, and no link leads nowhere", async ({ browser }) => {
+  const context = await browser.newContext({ storageState: undefined });
+  const page = await context.newPage();
+  for (const path of ["/", "/a-propos", "/services", "/services/business-plan-bancable", "/services/tableaux-de-bord-kpi", "/services/tresorerie", "/services/maitrise-des-couts", "/references", "/blog", "/contact", "/mentions-legales", "/confidentialite", "/espace-client/connexion", "/admin/connexion"]) {
+    await page.goto(path);
+    await page.waitForLoadState("load");
+    const inspect = () =>
+      page.evaluate(() => {
+        const found: string[] = [];
+        const name = (el: Element) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 50);
+        // React keeps the handlers of an element on the element itself.
+        const props = (el: Element) => (el as unknown as Record<string, Record<string, unknown>>)[Object.keys(el).find((k) => k.startsWith("__reactProps$")) ?? ""];
+        for (const button of document.querySelectorAll("button")) {
+          if (button.closest("nextjs-portal")) continue;
+          const handlers = Object.keys(props(button) ?? {}).some((key) => /^on(Click|PointerDown|MouseDown|KeyDown)/.test(key));
+          if (!handlers && !(button.type === "submit" && button.form)) found.push(`button "${name(button)}" does nothing`);
+        }
+        for (const link of document.querySelectorAll("a")) {
+          const href = link.getAttribute("href");
+          if (!href || href === "#" || /^javascript:/.test(href)) found.push(`link "${name(link)}" leads nowhere`);
+          else if (href.startsWith("#") && !document.getElementById(href.slice(1))) found.push(`link "${name(link)}" points to a missing section ${href}`);
+        }
+        return found;
+      });
+    // The page becomes interactive part by part: a button that really does nothing stays in the list.
+    await expect.poll(inspect, { message: path, timeout: 20_000 }).toEqual([]);
+  }
+  await context.close();
+});

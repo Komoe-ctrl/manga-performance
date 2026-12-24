@@ -7,6 +7,13 @@ export const CLIENT_ROLES = ["CLIENT_DIRECTION", "CLIENT_CONTRIBUTEUR", "CLIENT_
 export type ClientRole = (typeof CLIENT_ROLES)[number];
 export type AppRole = "ADMIN" | ClientRole;
 
+/**
+ * Compte temporaire d'un auditeur externe : lit tout le back-office, ne modifie, n'exporte et ne télécharge rien.
+ * Volontairement hors de `AppRole` : un code qui ne le prévoit pas ne peut pas le confondre avec `ADMIN`.
+ */
+export const AUDIT_ROLE = "ADMIN_AUDIT";
+export type SessionRole = AppRole | typeof AUDIT_ROLE;
+
 export function isClientRole(role: string | null | undefined): role is ClientRole {
   return (CLIENT_ROLES as readonly string[]).includes(role ?? "");
 }

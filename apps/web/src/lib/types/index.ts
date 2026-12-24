@@ -164,7 +164,8 @@ export interface ClientAccess {
 }
 
 export type Session =
-  | { role: "consultant" }
+  /** `readOnly` : compte temporaire d'un auditeur externe. L'écran le signale ; c'est le serveur qui refuse. */
+  | { role: "consultant"; readOnly?: boolean }
   /** `viewerRole` : rôle de démonstration (direction, contributeur, analyste) ; absent = direction. Le client, lui, ne change jamais. */
   | { role: "client"; clientId: string; viewerRole?: "CLIENT_DIRECTION" | "CLIENT_CONTRIBUTEUR" | "CLIENT_ANALYSTE" }
   | null;

@@ -12,7 +12,7 @@ import { getPrisma } from "@/server/db";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   await connection();
   try {
-    const session = await requireAdminOrDirection();
+    const session = await requireAdminOrDirection("facture PDF");
     const { id } = await params;
     const scope = session.role !== "ADMIN" ? { ...clientScope(session), excludeDrafts: true as const } : undefined;
 

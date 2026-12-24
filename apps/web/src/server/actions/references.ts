@@ -3,7 +3,7 @@
 import { caseStudyInputSchema, referenceInputSchema, testimonialInputSchema, uploadRequestSchema } from "@manga/validation";
 import { z } from "zod";
 import { getReferences } from "../references/instance";
-import { parseInput, runAdmin, runPublic } from "./result";
+import { parseInput, runAdmin, runAdminRead, runPublic } from "./result";
 
 const idSchema = z.string().min(1).max(64);
 const optionalId = (id: unknown) => (id === null || id === undefined ? undefined : parseInput(idSchema, id));
@@ -11,7 +11,7 @@ const optionalId = (id: unknown) => (id === null || id === undefined ? undefined
 // ---- back-office (every action starts with `requireAdmin()` through `runAdmin`) -------
 
 export async function listReferencesAction() {
-  return runAdmin(() => getReferences().listReferences());
+  return runAdminRead("listReferences", () => getReferences().listReferences());
 }
 
 export async function saveReferenceAction(id: unknown, input: unknown) {
@@ -30,7 +30,7 @@ export async function requestReferenceLogoUploadAction(input: unknown) {
 }
 
 export async function listTestimonialsAction() {
-  return runAdmin(() => getReferences().listTestimonials());
+  return runAdminRead("listTestimonials", () => getReferences().listTestimonials());
 }
 
 export async function saveTestimonialAction(id: unknown, input: unknown) {
@@ -45,7 +45,7 @@ export async function deleteTestimonialAction(id: unknown) {
 }
 
 export async function listCaseStudiesAction() {
-  return runAdmin(() => getReferences().listCaseStudies());
+  return runAdminRead("listCaseStudies", () => getReferences().listCaseStudies());
 }
 
 export async function saveCaseStudyAction(id: unknown, input: unknown) {

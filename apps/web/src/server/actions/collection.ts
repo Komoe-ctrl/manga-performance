@@ -12,7 +12,7 @@ import { DomainError } from "../domain-error";
 import { getPrisma } from "../db";
 import { recordAudit } from "../repositories/audit";
 import { getEnqueuer } from "../queue";
-import { parseInput, runAdmin, runAdminOrClient } from "./result";
+import { parseInput, runAdmin, runAdminOrClient, runAdminRead, runReaderOrClient } from "./result";
 
 /*
  * Module Collecte (avenant n°1). Le navigateur ne dit jamais « de quel client » ni « de quelle
@@ -28,11 +28,11 @@ const actorOf = (session: AdminSession | ClientSession): CollectionActor => ({ u
 // ---- suivi (admin, et client dans son périmètre) --------------------------------------
 
 export async function getCollectionOverviewAction() {
-  return runAdminOrClient((session) => getCollection().read.overview(actorOf(session)));
+  return runReaderOrClient("getCollectionOverview", (session) => getCollection().read.overview(actorOf(session)));
 }
 
 export async function getPeriodDetailAction(periodId: unknown) {
-  return runAdminOrClient((session) => getCollection().read.periodDetail(actorOf(session), parseInput(id, periodId)));
+  return runReaderOrClient("getPeriodDetail", (session) => getCollection().read.periodDetail(actorOf(session), parseInput(id, periodId)));
 }
 
 // ---- dépôt (contributeur, direction, ou admin pour le compte d'un client) ----------------
@@ -93,7 +93,7 @@ export async function remindPeriodsAction(periodIds: unknown) {
 }
 
 export async function listCollectionEntitiesAction() {
-  return runAdmin((admin) => getCollection().read.entitiesAndPlans(actorOf(admin)));
+  return runAdminRead("listCollectionEntities", (admin) => getCollection().read.entitiesAndPlans(actorOf(admin)));
 }
 
 const entitySchema = z.object({ clientId: id, name: z.string().trim().min(2).max(120), sector: z.enum(SECTORS) });
@@ -122,7 +122,7 @@ export async function setCollectionPlanActiveAction(input: unknown) {
 }
 
 export async function listCollectionPeopleAction() {
-  return runAdmin((admin) => getCollection().entities.listPeople(actorOf(admin)));
+  return runAdminRead("listCollectionPeople", (admin) => getCollection().entities.listPeople(actorOf(admin)));
 }
 
 const assignSchema = z.object({ entityId: id, userId: id });
@@ -167,7 +167,7 @@ export async function inviteCollectionUserAction(input: unknown) {
 }
 
 export async function getReminderRulesAction() {
-  return runAdmin(() => getCollection().plans.getReminderRules());
+  return runAdminRead("getReminderRules", () => getCollection().plans.getReminderRules());
 }
 
 const rulesSchema = z.object({
@@ -188,7 +188,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export async function getCpraParamsAction(input: unknown) {
   const { clientId } = parseInput(z.object({ clientId: id }), input);
-  return runAdmin(() => getCollection().cpra.getParams(clientId));
+  return runAdminRead("getCpraParams", () => getCollection().cpra.getParams(clientId));
 }
 
 export async function saveCpraProductAction(input: unknown) {
@@ -224,7 +224,7 @@ export async function recomputeCpraAction(input: unknown) {
 
 export async function getCpraResultsAction(input: unknown) {
   const data = parseInput(z.object({ periodId: id, version: z.number().int().positive().optional() }), input);
-  return runAdmin(() => getCollection().cpra.results(data.periodId, data.version));
+  return runAdminRead("getCpraResults", () => getCollection().cpra.results(data.periodId, data.version));
 }
 
 export async function recomputeHotelKpisAction(input: unknown) {
@@ -234,7 +234,7 @@ export async function recomputeHotelKpisAction(input: unknown) {
 
 export async function getHotelKpiResultsAction(input: unknown) {
   const data = parseInput(z.object({ periodId: id, version: z.number().int().positive().optional() }), input);
-  return runAdmin(() => getCollection().hotelKpis.results(data.periodId, data.version));
+  return runAdminRead("getHotelKpiResults", () => getCollection().hotelKpis.results(data.periodId, data.version));
 }
 
 // ---- pilote hôtellerie : écrans réels et visibilité client après validation -------------------
@@ -242,7 +242,7 @@ export async function getHotelKpiResultsAction(input: unknown) {
 /** Admin : tous les résultats ; direction et analyste : seulement les versions validées de leur client. */
 export async function getPilotResultsAction(input: unknown) {
   const data = parseInput(z.object({ clientId: id.optional() }), input ?? {});
-  return runAdminOrClient(async (session) => {
+  return runReaderOrClient("getPilotResults", async (session) => {
     if (session.role === "ADMIN") {
       if (data.clientId && !(await getPrisma().client.findUnique({ where: { id: data.clientId }, select: { id: true } }))) throw new DomainError("NOT_FOUND", "Client introuvable.");
       return getCollection().pilot.results({ clientId: data.clientId ?? null, clientOnly: false });

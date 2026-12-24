@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
-import { isClientRole } from "@manga/core/roles";
-import { fetchCurrentUser } from "@/lib/auth/auth-client";
+import { AUDIT_ROLE, isClientRole } from "@manga/core/roles";
+import { fetchCurrentUser, needsTwoFactor, opensBackOffice } from "@/lib/auth/auth-client";
 import { useSession } from "@/lib/auth/session";
-import { REQUIRE_ADMIN_TWO_FACTOR } from "@/lib/auth/two-factor-policy";
 import {
   confirmTwoFactorEnrolment,
+  currentBackOfficeSession,
   disableTwoFactor,
   regenerateBackupCodes,
   signOutEverywhere,
@@ -52,7 +52,7 @@ function PasswordForm({ id, submit, onSubmit, children }: { id: string; submit: 
   );
 }
 
-function Enrolment({ mandatory, onDone }: { mandatory: boolean; onDone: () => void }) {
+function Enrolment({ mandatory, onDone }: { mandatory: boolean; onDone: () => void | Promise<void> }) {
   const [code, setCode] = useState("");
   const [enrolment, setEnrolment] = useState<TwoFactorEnrolment | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -210,15 +210,18 @@ export function AccountSecurity({ space }: { space: "admin" | "client" }) {
   const router = useRouter();
   const { signIn } = useSession();
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [mandatory, setMandatory] = useState(space === "admin");
+  const [auditor, setAuditor] = useState(false);
   const loginHref = space === "admin" ? "/admin/connexion" : "/espace-client/connexion";
-  const mandatory = space === "admin" && REQUIRE_ADMIN_TWO_FACTOR;
 
   useEffect(() => {
     fetchCurrentUser()
       .catch(() => null)
       .then((user) => {
-        if (!user || (space === "admin" ? user.role !== "ADMIN" : !isClientRole(user.role))) router.replace(loginHref);
-        else setEnabled(user.twoFactorEnabled);
+        if (!user || (space === "admin" ? !opensBackOffice(user) : !isClientRole(user.role))) return router.replace(loginHref);
+        setMandatory(space === "admin" && needsTwoFactor(user));
+        setAuditor(user.role === AUDIT_ROLE);
+        setEnabled(user.twoFactorEnabled);
       });
   }, [router, space, loginHref]);
 
@@ -226,20 +229,22 @@ export function AccountSecurity({ space }: { space: "admin" | "client" }) {
 
   return (
     <>
-      {enabled ? (
+      {enabled && auditor ? (
+        <p className="rounded-lg bg-muted p-3 text-sm">La double authentification est activée. Ce compte d&apos;audit est temporaire et en lecture seule : ses réglages ne se modifient pas.</p>
+      ) : enabled ? (
         <Manage mandatory={mandatory} onDisabled={() => setEnabled(false)} />
       ) : (
         <Enrolment
           mandatory={mandatory}
-          onDone={() => {
+          onDone={async () => {
             if (space === "client") return setEnabled(true);
-            signIn({ role: "consultant" });
+            signIn(await currentBackOfficeSession());
             router.push("/admin");
           }}
         />
       )}
       {/* A consultant who must still enrol cannot call the server: only sign-in screens are open to them. */}
-      {(enabled || !mandatory) && <SignOutEverywhere loginHref={loginHref} />}
+      {(enabled || !mandatory) && !auditor && <SignOutEverywhere loginHref={loginHref} />}
     </>
   );
 }
