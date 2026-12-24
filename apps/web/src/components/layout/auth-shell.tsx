@@ -17,6 +17,8 @@ export function AuthShell({
   preview,
   title,
   subtitle,
+  notice,
+  contactNote = "Votre consultant · une question, un accès perdu ?",
   children,
 }: {
   badge: string;
@@ -26,6 +28,9 @@ export function AuthShell({
   preview?: React.ReactNode;
   title: string;
   subtitle: string;
+  /** À qui l'écran est réservé. Chaque espace écrit son propre texte : il n'y en a pas de commun. */
+  notice?: string;
+  contactNote?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -58,7 +63,7 @@ export function AuthShell({
           <Image src={consultant.photo} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover ring-2 ring-accent/70" />
           <div className="text-sm">
             <p className="font-semibold">{consultant.name}</p>
-            <p className="text-slate-300">Votre consultant · une question, un accès perdu ?</p>
+            <p className="text-slate-300">{contactNote}</p>
             <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-200">
               <FromProfile>
                 {({ identity }) => (
@@ -90,9 +95,11 @@ export function AuthShell({
               <div className="mt-6">{children}</div>
             </div>
           </div>
-          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-            <Lock className="h-3 w-3" aria-hidden /> Connexion chiffrée · accès réservé aux clients de MANGA PERFORMANCE
-          </p>
+          {notice && (
+            <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+              <Lock className="h-3 w-3 shrink-0" aria-hidden /> {notice}
+            </p>
+          )}
           <p className="mt-2 text-center text-xs text-muted-foreground">
             <Link href="/confidentialite" className="underline hover:text-primary">Confidentialité</Link>
             {" · "}

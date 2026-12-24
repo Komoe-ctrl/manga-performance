@@ -1,5 +1,6 @@
 import { isLocked, onLoginFailure, onLoginSuccess } from "@manga/core";
 import type { PrismaClient, Role } from "@manga/db";
+import { verifyPassword } from "../auth/password-hash";
 
 export interface UserRecord {
   id: string;
@@ -115,10 +116,18 @@ export function createUsersRepository(prisma: PrismaClient) {
       return user ? isLocked(user, now) : false;
     },
 
-    async recordLoginFailure(email: string, now: Date = new Date()): Promise<void> {
+    async passwordMatches(email: string, password: string): Promise<boolean> {
+      const user = await prisma.user.findUnique({ where: { email: normalize(email) }, include });
+      const hash = user?.accounts[0]?.password;
+      return hash ? verifyPassword({ hash, password }) : false;
+    },
+
+    /** Counts a failure. An attempt made during a lock is not counted: it neither extends nor clears the lock. */
+    async recordLoginFailure(email: string, now: Date = new Date()): Promise<{ userId: string | null; lockedNow: boolean; alreadyLocked: boolean }> {
       const key = { email: normalize(email) };
-      const exists = await prisma.user.findUnique({ where: key, select: { id: true } });
-      if (!exists) return;
+      const exists = await prisma.user.findUnique({ where: key, select: { id: true, lockedUntil: true } });
+      if (!exists) return { userId: null, lockedNow: false, alreadyLocked: false };
+      if (isLocked(exists, now)) return { userId: exists.id, lockedNow: false, alreadyLocked: true };
       // Atomic increment first, so concurrent failures are all counted.
       const incremented = await prisma.user.update({
         where: key,
@@ -130,6 +139,7 @@ export function createUsersRepository(prisma: PrismaClient) {
         now,
       );
       await prisma.user.update({ where: key, data: next });
+      return { userId: exists.id, lockedNow: next.lockedUntil !== null, alreadyLocked: false };
     },
 
     async recordLoginSuccess(email: string): Promise<void> {

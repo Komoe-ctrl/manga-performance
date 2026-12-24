@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 
+/** Compared here, not imported: the build can then drop every trace of the demonstration from the production files. */
+const DEMO = process.env.NEXT_PUBLIC_DATA_SOURCE !== "db";
 const DEMO_PASSWORD = "demo1234";
 const DEMO_ROLE_LABEL = { CLIENT_DIRECTION: "Direction", CLIENT_CONTRIBUTEUR: "Contributeur", CLIENT_ANALYSTE: "Analyste" } as const;
 
@@ -47,14 +49,14 @@ export function ClientLoginForm() {
           e.preventDefault();
           setError(null);
           if (step === "code") {
-            if (!/^\d{6}$/.test(code.trim())) return setError("Saisissez le code à 6 chiffres.");
+            if (!code.trim()) return setError("Saisissez le code de l'application, ou un code de secours.");
             setPending(true);
             const verified = await verifyTwoFactorCode(code);
             const session = verified.ok ? await resolveClientSession() : null;
             setPending(false);
             if (!verified.ok) return setError(verified.message);
             if (session?.status !== "ok") return setError(session?.message ?? "Connexion impossible.");
-            signIn({ role: "client", clientId: session.clientId });
+            signIn({ role: "client", clientId: session.clientId, viewerRole: session.viewerRole });
             return router.push("/espace-client");
           }
           if (!email.trim() || !password) return setError("Renseignez votre email et votre mot de passe.");
@@ -64,7 +66,7 @@ export function ClientLoginForm() {
             setPending(false);
             if (result.status === "error") return setError(result.message);
             if (result.status === "two_factor") return setStep("code");
-            signIn({ role: "client", clientId: result.clientId });
+            signIn({ role: "client", clientId: result.clientId, viewerRole: result.viewerRole });
             return router.push("/espace-client");
           }
           const res = await authenticateClient(email, password);
@@ -76,7 +78,8 @@ export function ClientLoginForm() {
       >
         {step === "code" ? (
           <Field label="Code de l'application d'authentification" htmlFor="login-code">
-            <Input id="login-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+            <Input id="login-code" autoComplete="one-time-code" maxLength={11} autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+            <p className="mt-1 text-xs text-muted-foreground">Téléphone perdu ? Saisissez un de vos codes de secours.</p>
           </Field>
         ) : (
           <>
@@ -110,7 +113,7 @@ export function ClientLoginForm() {
         </p>
       </form>
 
-      {!USE_DB && (
+      {DEMO && (
       <details className="group rounded-xl border border-dashed border-border p-4">
         <summary className="cursor-pointer list-none text-sm font-semibold text-primary list-none [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="mr-1 inline-block transition-transform group-open:rotate-90">›</span>

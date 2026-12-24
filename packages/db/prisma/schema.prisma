@@ -493,6 +493,7 @@ model AuditLog {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([entity, entityId])
+  @@index([createdAt])
 }
 
 // ---------------------------------------------------------------------------

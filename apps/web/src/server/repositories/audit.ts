@@ -12,6 +12,9 @@ export interface AuditEntry {
   ip?: string | null;
 }
 
+/** `entityId` of a failed sign-in on an email that has no account. The typed email itself is never stored. */
+export const UNKNOWN_ACCOUNT = "inconnu";
+
 /** Appends to the audit log (spec, section 3). Never put secrets or message bodies in `diff`. */
 export async function recordAudit(prisma: AuditWriter, entry: AuditEntry): Promise<void> {
   await prisma.auditLog.create({

@@ -48,7 +48,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           else if (user && isClientRole(user.role)) {
             // The screens use the prospect id as client id: ask the server for the session's own.
             const client = await resolveClientSession();
-            if (client.status === "ok") next = { role: "client", clientId: client.clientId };
+            if (client.status === "ok") next = { role: "client", clientId: client.clientId, viewerRole: user.role };
           }
           if (cancelled) return;
           setSession(next);

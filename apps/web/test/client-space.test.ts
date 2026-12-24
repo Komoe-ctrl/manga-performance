@@ -214,7 +214,7 @@ describe("listing, seen and download", () => {
     const a = await world("A");
     const deliverable = await publish(a, "Bilan été 2026");
     const link = await service().deliverableDownload(a.viewer, deliverable.id);
-    expect(link.expiresInSeconds).toBe(300);
+    expect(link.expiresInSeconds).toBe(60);
     expect(link.url).toContain("signed=1");
     expect(storage.downloads).toMatchObject([{ filename: "Bilan été 2026.pdf" }]);
 
@@ -291,7 +291,7 @@ describe("messages", () => {
     expect(message.attachment).toBe("Relevé banque.pdf");
     expect(await db().message.findUniqueOrThrow({ where: { id: message.id } })).toMatchObject({ attachmentKey: ticket.key, attachmentName: "Relevé banque.pdf", attachmentMime: "application/pdf", attachmentSize: FILES.pdf.length });
 
-    expect((await service().attachmentDownload(a.viewer, message.id)).expiresInSeconds).toBe(300);
+    expect((await service().attachmentDownload(a.viewer, message.id)).expiresInSeconds).toBe(60);
     expect(storage.downloads.at(-1)).toMatchObject({ key: ticket.key, filename: "Relevé banque.pdf" });
     await service().attachmentDownload(adminViewer(), message.id);
     expect(await db().auditLog.count({ where: { entityId: message.id, action: "message.attachment.downloaded" } })).toBe(2);

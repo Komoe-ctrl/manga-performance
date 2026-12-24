@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Bell, ClipboardCheck, FileText, LogOut, MessageSquare } from "lucide-react";
-import { clientNav } from "@/lib/nav";
+import { Bell, ClipboardCheck, FileText, LogOut, MessageSquare, ShieldCheck } from "lucide-react";
+import { clientNavFor, isDirectionOnly } from "@/lib/nav";
 import { BrandLockup } from "./logo";
 import { useSession } from "@/lib/auth/session";
 import { useAsync } from "@/lib/hooks/use-async";
@@ -20,11 +20,15 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const notifications = useAsync(() => (clientId ? listNotifications(clientId) : Promise.resolve([])), [clientId, pathname]);
   const unread = notifications.status === "success" ? notifications.data.length : 0;
 
+  const direction = session?.role !== "client" || !session.viewerRole || session.viewerRole === "CLIENT_DIRECTION";
+  const misplaced = !direction && isDirectionOnly(pathname);
+
   useEffect(() => {
     if (ready && !clientId) router.replace("/espace-client/connexion");
-  }, [ready, clientId, router]);
+    else if (ready && misplaced) router.replace("/espace-client/collecte");
+  }, [ready, clientId, misplaced, router]);
 
-  if (!ready || !clientId) {
+  if (!ready || !clientId || misplaced) {
     return <p className="p-8 text-sm text-muted-foreground">Chargement…</p>;
   }
 
@@ -47,7 +51,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav aria-label="Navigation espace client" className="relative mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4">
-          {clientNav.map((item) => (
+          {clientNavFor(direction).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -63,6 +67,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
                 <MessageSquare className="h-4 w-4" aria-hidden />
               ) : item.href.endsWith("/notifications") ? (
                 <Bell className="h-4 w-4" aria-hidden />
+              ) : item.href.endsWith("/securite") ? (
+                <ShieldCheck className="h-4 w-4" aria-hidden />
               ) : (
                 <FileText className="h-4 w-4" aria-hidden />
               )}

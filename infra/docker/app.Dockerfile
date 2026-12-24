@@ -26,7 +26,7 @@ ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 # "false" makes the consultant's two-factor authentication optional (mandatory by default).
 ARG REQUIRE_ADMIN_2FA=true
 # "false" closes the client space: no button on the site, "Bientôt disponible" on its pages.
-ARG CLIENT_PORTAL_ENABLED=true
+ARG CLIENT_PORTAL_ENABLED=false
 # Public address of the site. No default: the build stops when it is missing or fake (docs/seo.md).
 ARG SITE_URL
 ARG SITE_INDEXABLE=true

@@ -54,7 +54,7 @@ services:
       args:
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
         REQUIRE_ADMIN_2FA: ${REQUIRE_ADMIN_2FA:-true}
-        CLIENT_PORTAL_ENABLED: ${CLIENT_PORTAL_ENABLED:-true}
+        CLIENT_PORTAL_ENABLED: ${CLIENT_PORTAL_ENABLED:-false}
         # Inlined in the pages at build time: changing one of these means rebuilding (docs/seo.md).
         SITE_URL: https://${APP_DOMAIN}
         SITE_INDEXABLE: ${SITE_INDEXABLE:-true}
@@ -136,6 +136,12 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE}
+      # Another provider than the server (docs/runbook.md, section 4). Empty = same storage as the files.
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -16,7 +16,7 @@ import { attachmentDisposition } from "@manga/core/files";
 export interface ObjectStorage {
   /** URL the browser PUTs the file to. The size and type are part of the signature. */
   presignUpload(input: { key: string; contentType: string; contentLength: number; expiresInSeconds?: number }): Promise<string>;
-  /** URL valid 5 minutes by default, forcing a download under `filename` (spec, section 5). */
+  /** URL valid one minute by default, forcing a download under `filename` (spec, section 5). */
   presignDownload(input: { key: string; filename: string; expiresInSeconds?: number }): Promise<string>;
   head(key: string): Promise<{ size: number } | null>;
   /** The first `bytes` bytes of the object. */
@@ -29,7 +29,8 @@ export interface ObjectStorage {
 }
 
 export const UPLOAD_URL_SECONDS = 10 * 60;
-export const DOWNLOAD_URL_SECONDS = 5 * 60;
+/** Just enough to start the download: the rights are checked again at every click. */
+export const DOWNLOAD_URL_SECONDS = 60;
 
 export interface S3Config {
   endpoint: string;

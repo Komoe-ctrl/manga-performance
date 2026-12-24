@@ -20,7 +20,7 @@ describe("login", () => {
     for (let i = 0; i < 5; i++) {
       expect((await tryLogin(user.email, "wrong-password-x")).status).toBe("UNAUTHORIZED");
     }
-    expect(await tryLogin(user.email, PASSWORD)).toEqual({ ok: false, status: "TOO_MANY_REQUESTS" });
+    expect(await tryLogin(user.email, PASSWORD)).toEqual({ ok: false, status: "UNAUTHORIZED" });
 
     const locked = await db().user.findUniqueOrThrow({ where: { id: user.id } });
     const minutes = (locked.lockedUntil!.getTime() - Date.now()) / 60_000;

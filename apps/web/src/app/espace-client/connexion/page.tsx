@@ -8,6 +8,7 @@ export default function Page() {
       headline="Vos rapports de gestion, au même endroit, à jour."
       title="Bienvenue dans votre espace"
       subtitle="Connectez-vous pour consulter vos livrables et écrire à votre consultant."
+      notice="Accès réservé aux clients de MANGA PERFORMANCE. Connexion sécurisée (HTTPS)."
     >
       <ClientLoginForm />
     </AuthShell>

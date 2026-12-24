@@ -1,5 +1,5 @@
 import { createLogger } from "@manga/core";
-import { AuthorizationError, requireAdmin, requireAdminOrClient, requireClient, type AdminSession, type ClientSession } from "../auth/guards";
+import { AuthorizationError, requireAdmin, requireAdminOrClient, requireClient, requireDirection, type AdminSession, type ClientSession } from "../auth/guards";
 import type { z } from "zod";
 import { DomainError } from "../domain-error";
 import { CrmError } from "../crm/errors";
@@ -70,6 +70,11 @@ export async function runClient<T>(operation: (session: ClientSession) => Promis
     logger.error({ errorName: error instanceof Error ? error.name : "unknown" }, "unexpected action failure");
     return { ok: false, code: "INTERNAL", error: "Une erreur est survenue. Réessayez." };
   }
+}
+
+/** Deliverables and messages: the client's management only (avenant n°1, §3). */
+export async function runDirection<T>(operation: (session: ClientSession) => Promise<T>): Promise<Result<T>> {
+  return runClient(async () => operation(await requireDirection()));
 }
 
 /** Operations open to the admin and to every client role: the operation itself narrows the scope (`entityScope`). */

@@ -82,7 +82,7 @@ describe("client invitation", () => {
     await flows().inviteClientUser({ clientId: client.id, email: "a@acme.ci", name: "A" });
     const token = tokenFromUrl(mailer.invitations[0]!.url);
 
-    expect(await flows().acceptInvitation(token, PASSWORD)).toEqual({ ok: true });
+    expect(await flows().acceptInvitation(token, PASSWORD)).toMatchObject({ ok: true });
     expect((await tryLogin("a@acme.ci", PASSWORD)).ok).toBe(true);
     expect((await db().user.findUniqueOrThrow({ where: { email: "a@acme.ci" } })).emailVerified).toBe(true);
 
@@ -112,7 +112,7 @@ describe("client invitation", () => {
     const weak = await flows().acceptInvitation(token, "azertyuiop");
     expect(weak).toMatchObject({ ok: false, code: "WEAK_PASSWORD" });
     expect(await flows().acceptInvitation(token, "short")).toMatchObject({ code: "WEAK_PASSWORD" });
-    expect(await flows().acceptInvitation(token, PASSWORD)).toEqual({ ok: true });
+    expect(await flows().acceptInvitation(token, PASSWORD)).toMatchObject({ ok: true });
   });
 
   it("only lets one of two concurrent redemptions succeed", async () => {
@@ -133,7 +133,7 @@ describe("client invitation", () => {
     await flows().resendInvitation(created.userId);
     const [first, second] = mailer.invitations.map((m) => tokenFromUrl(m.url));
     expect(await flows().acceptInvitation(first!, PASSWORD)).toMatchObject({ code: "INVALID_TOKEN" });
-    expect(await flows().acceptInvitation(second!, PASSWORD)).toEqual({ ok: true });
+    expect(await flows().acceptInvitation(second!, PASSWORD)).toMatchObject({ ok: true });
     expect(await flows().resendInvitation(created.userId)).toEqual({ ok: false, code: "ALREADY_ACTIVE" });
   });
 });
@@ -141,8 +141,10 @@ describe("client invitation", () => {
 describe("password reset", () => {
   it("answers identically for known and unknown emails, and only mails known ones", async () => {
     await createUser({ role: "CLIENT_DIRECTION", email: "known@acme.ci" });
-    await expect(flows().requestPasswordReset("known@acme.ci")).resolves.toBeUndefined();
-    await expect(flows().requestPasswordReset("unknown@acme.ci")).resolves.toBeUndefined();
+    // The result only feeds the activity log: the action drops it, the browser always gets the same answer
+    // (audit-2-securite.test.ts, S4).
+    await expect(flows().requestPasswordReset("known@acme.ci")).resolves.toEqual(expect.any(String));
+    await expect(flows().requestPasswordReset("unknown@acme.ci")).resolves.toBeNull();
     expect(mailer.resets.map((m) => m.to)).toEqual(["known@acme.ci"]);
   });
 
@@ -174,7 +176,7 @@ describe("password reset", () => {
 
     await flows().requestPasswordReset("known@acme.ci");
     const token = tokenFromUrl(mailer.resets[0]!.url);
-    expect(await flows().resetPassword(token, "Brand-New-Passphrase-3")).toEqual({ ok: true });
+    expect(await flows().resetPassword(token, "Brand-New-Passphrase-3")).toMatchObject({ ok: true });
 
     expect(await db().session.count({ where: { userId: user.id } })).toBe(0);
     expect((await tryLogin(user.email, PASSWORD)).ok).toBe(false);
@@ -194,7 +196,7 @@ describe("password reset", () => {
     await flows().requestPasswordReset("known@acme.ci");
     const [first, second] = mailer.resets.map((m) => tokenFromUrl(m.url));
     expect(await flows().resetPassword(first!, "Brand-New-Passphrase-3")).toMatchObject({ code: "INVALID_TOKEN" });
-    expect(await flows().resetPassword(second!, "Brand-New-Passphrase-3")).toEqual({ ok: true });
+    expect(await flows().resetPassword(second!, "Brand-New-Passphrase-3")).toMatchObject({ ok: true });
     const row = await db().user.findUniqueOrThrow({ where: { id: user.id } });
     expect(row).toMatchObject({ failedLoginCount: 0, lockedUntil: null });
   });

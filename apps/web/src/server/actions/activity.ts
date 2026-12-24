@@ -1,0 +1,20 @@
+"use server";
+
+import { z } from "zod";
+import { isActivityCategory } from "@/lib/activity";
+import { createActivityService } from "../activity/activity-service";
+import { getPrisma } from "../db";
+import { parseInput, runAdmin } from "./result";
+
+const filtersSchema = z.object({
+  category: z.string().refine(isActivityCategory).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  actor: z.string().trim().min(1).max(120).optional(),
+  cursor: z.string().min(1).max(64).optional(),
+});
+
+/** Admin: the activity log. There is no action to change or delete an entry. */
+export async function listActivityAction(filters: unknown) {
+  return runAdmin(() => createActivityService({ prisma: getPrisma() }).list(parseInput(filtersSchema, filters)));
+}

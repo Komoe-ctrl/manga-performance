@@ -156,7 +156,7 @@ function startDownload(href: string): void {
   link.remove();
 }
 
-/** The server checks access, logs the download, then redirects to a 5-minute presigned link. */
+/** The server checks access, logs the download, then redirects to a one-minute presigned link. */
 export const downloadDeliverable = (id: string): void => startDownload(`/api/deliverables/${encodeURIComponent(id)}/download`);
 
 export const downloadMessageAttachment = (messageId: string): void => startDownload(`/api/messages/${encodeURIComponent(messageId)}/attachment`);

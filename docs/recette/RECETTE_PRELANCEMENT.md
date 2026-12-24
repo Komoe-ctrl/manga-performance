@@ -55,7 +55,7 @@ que l'email arrive dans la boîte du consultant (regarder aussi les indésirable
 | 12 | Mentions légales, confidentialité | Informations de l'entreprise et texte juridique non fournis : les champs vides sont masqués | Majeure | Client | Ouvert | Admin, badge « Contenu manquant » |
 | 13 | Serveur | Le compte `root` accepte une connexion par mot de passe depuis Internet | Majeure | Développeur, avec l'accord du Client | Ouvert | Configuration SSH du serveur |
 | 14 | Sauvegardes | Stockées sur le même serveur que la base | Majeure | Client (option de l'hébergeur) | Ouvert | [`../securite.md`](../securite.md) |
-| 15 | Administration | Double authentification facultative, choix du propriétaire | Moyenne | Client | Ouvert | `/admin/securite` |
+| 15 | Administration | Double authentification facultative, choix du propriétaire | Moyenne | Développeur | Corrigé dans le code, à activer à la mise en ligne | `docs/preuves/securite/02-double-authentification.md` |
 | 16 | Emails | Webhook Brevo non déclaré : les rebonds et les plaintes ne reviennent pas dans l'application | Moyenne | Développeur, avec l'accord du Client | Ouvert | [`../deliverability.md`](../deliverability.md) |
 | 17 | Contact | Adresse publique `hotmail.com` : le domaine n'a pas encore de boîte de réception | Moyenne | Client | Ouvert | [`../email-domaine.md`](../email-domaine.md) |
 | 18 | Mesure d'audience | Aucun outil choisi, donc aucune mesure | Moyenne | Client | Ouvert | [`../seo.md`](../seo.md) |
@@ -66,7 +66,7 @@ que l'email arrive dans la boîte du consultant (regarder aussi les indésirable
 | 23 | Logo | Le mot « Performance », en or sur blanc, est peu contrasté. Charte du client, exception admise pour un logo | Mineure | Client | Accepté | Lighthouse |
 | 24 | Titres Google | Cinq titres imposés font de 61 à 68 caractères et peuvent être coupés | Mineure | Client | Accepté | [`../seo.md`](../seo.md) |
 | 25 | Adresses inexistantes sous `/services/` et `/blog/` | La page « introuvable » s'affiche, mais avec le code 200 au lieu de 404. Comportement documenté de Next.js ; `noindex` la tient hors de Google | Mineure | Développeur | Accepté | Vérifié en ligne |
-| 26 | Admin | Aucun menu ne mène à la page qui active la double authentification : il faut saisir `/admin/securite` | Mineure | Développeur | Ouvert, planifié | `components/layout/admin-shell.tsx` |
+| 26 | Admin | Aucun menu ne mène à la page qui active la double authentification : il faut saisir `/admin/securite` | Mineure | Développeur | Corrigé (menu « Sécurité du compte ») | `src/lib/nav.ts` |
 
 ## Performance
 
