@@ -42,15 +42,19 @@ appliquée ne se défait pas, on restaure la sauvegarde (section 5).
 
 ## 4. Sauvegardes
 
-- Le service `backup` exécute `pg_dump` **chaque jour à 02:30 (Africa/Abidjan)**, chiffre le dump (AES-256, clé
-  dérivée de `BACKUP_PASSPHRASE`) **avant** l'envoi, et le dépose dans le bucket sous `backups/manga-<date>.dump.enc`.
+- Le service `backup` s'exécute **chaque jour à 02:30 (Africa/Abidjan)** et dépose deux objets de même date :
+  `backups/manga-<date>.dump.enc` (la base) et `backups/manga-<date>.files.enc` (les fichiers des clients, et le nombre
+  de lignes de chaque table pour contrôler une restauration).
+- Tout est chiffré (AES-256, clé dérivée de `BACKUP_PASSPHRASE`) **avant** l'envoi.
+- Destination : les variables `BACKUP_S3_*`. Elles doivent désigner un bucket privé **chez un autre fournisseur que le
+  serveur**. Vides, les copies restent avec les fichiers de l'application : le journal du service affiche alors
+  `WARNING, no BACKUP_S3_ENDPOINT`, et la perte du serveur emporterait aussi les sauvegardes.
 - Rétention : 30 jours (les sauvegardes plus anciennes sont supprimées à chaque exécution).
 - Sauvegarde manuelle immédiate :
   `docker compose -f infra/docker-compose.yml --env-file infra/.env.production exec backup backup.sh`
-- **Conserver `BACKUP_PASSPHRASE` hors du serveur** (gestionnaire de mots de passe). Sans elle, une sauvegarde est
-  inutilisable ; avec elle seule, personne ne peut lire les données sans accès au bucket.
-- Les fichiers (livrables, pièces jointes) sont déjà dans le bucket : activer le versionnage et/ou la réplication
-  chez le fournisseur pour les protéger.
+- **Conserver hors du serveur**, dans un gestionnaire de mots de passe, une copie du fichier d'environnement. Deux
+  valeurs sont indispensables : `BACKUP_PASSPHRASE` (sans elle, une sauvegarde est illisible) et `BETTER_AUTH_SECRET`
+  (sans lui, les codes de double authentification enregistrés ne fonctionnent plus après une restauration).
 
 ## 5. Restauration
 
@@ -61,19 +65,23 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env.production exec
 # ou une sauvegarde précise : restore.sh backups/manga-20261107T023001Z.dump.enc
 ```
 
-Le script déchiffre, restaure dans la base `manga_restore` (recréée à chaque fois) et liste les tables non vides.
-Une mauvaise phrase de passe fait échouer le déchiffrement avant toute écriture.
+Le script restaure dans la base `manga_restore` (recréée à chaque fois), déchiffre les fichiers sans les remettre en
+place, et compare le nombre de lignes de chaque table avec celui relevé au moment de la sauvegarde. Une mauvaise phrase
+de passe fait échouer le déchiffrement avant toute écriture. Supprimer ensuite la base temporaire :
+`docker compose ... exec postgres psql -U manga -d postgres -c 'DROP DATABASE manga_restore'`.
 
-**Restauration réelle** (sinistre) :
+**Restauration réelle** (sinistre), sur le même serveur ou sur un serveur neuf installé comme en section 1 (sans l'étape
+5) avec le fichier d'environnement conservé :
 
 1. Arrêter ce qui écrit : `docker compose ... stop web worker scraper`.
 2. `docker compose ... exec backup restore.sh latest --into-production`
-   (écrase le contenu de la base `manga`).
+   (écrase le contenu de la base `manga` et remet les fichiers dans le bucket).
 3. Redémarrer : `docker compose ... up -d`, puis contrôler `/api/health` et se connecter au back-office.
 
-Test réalisé le 07/11/2026 sur la pile de développement : sauvegarde de 110 Ko envoyée au stockage objet, restauration
-dans une base temporaire (`_prisma_migrations`, `User`, `EmailSequence`… retrouvées), échec correct avec une mauvaise
-phrase de passe, suppression d'une sauvegarde de 40 jours par la rétention. Refait sur le VPS le 24/12/2026 (2,9 s, 43 tables sur 43) : voir `docs/securite.md`.
+**Exercice complet sur un poste de travail**, avec les données fictives laissées par `pnpm e2e` :
+`bash infra/backup/drill.sh`. Il sauvegarde, restaure dans une base et un stockage vierges, démarre l'application dessus,
+connecte le consultant et un client, et compare un livrable téléchargé à l'original. Le refaire tous les trois mois ;
+résultats dans `docs/preuves/securite/07-sauvegarde-restauration.md`.
 
 ## 6. Incidents courants
 
@@ -96,7 +104,8 @@ d'audit. La déclaration auprès de l'ARTCI et les textes juridiques relèvent d
 
 - `INTERNAL_API_TOKEN` / `INTERNAL_API_HMAC_SECRET` : changer dans `.env.production`, puis `up -d` (web et scraper
   doivent recevoir la même valeur).
-- `BETTER_AUTH_SECRET` : déconnecte tout le monde (sessions invalidées).
+- `BETTER_AUTH_SECRET` : déconnecte tout le monde (sessions invalidées) et rend inutilisables les doubles authentifications
+  enregistrées, qu'il faut alors réinitialiser une par une. À ne changer qu'en cas de fuite.
 - `TRACKING_HMAC_SECRET` : invalide les anciens liens de désinscription et de suivi des emails déjà envoyés.
 - `BACKUP_PASSPHRASE` : les nouvelles sauvegardes utilisent la nouvelle ; **conserver l'ancienne** tant que des
   sauvegardes chiffrées avec elle existent (30 jours).

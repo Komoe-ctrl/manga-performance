@@ -50,6 +50,8 @@ jobs:
         run: pnpm db:generate
       - name: Apply migrations
         run: pnpm db:deploy
+      # A known high or critical vulnerability in a dependency blocks the merge.
+      - run: pnpm audit --audit-level high
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -57,6 +59,10 @@ jobs:
         run: pnpm build
         env:
           SITE_URL: https://mangaperformance.com
+          DATA_SOURCE: db
+      - name: No demonstration credentials in the files sent to visitors
+        run: |
+          if grep -rlE 'demo1234|consultant@manga-performance|Mode démonstration' apps/web/.next/static; then exit 1; fi
       - name: A fake SITE_URL must stop the build
         run: |
           for url in "" https://www.manga-performance.example http://localhost:3000; do
