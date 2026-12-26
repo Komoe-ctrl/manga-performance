@@ -10,8 +10,8 @@ planifiée), **Mineure** (détail).
   formulaire en ligne (V1).
 - Second audit : dix anomalies. Pour chacune, le travail de développement est terminé. **Trois sont closes, sept
   attendent le client** (tableau ci-dessous).
-- Trois anomalies majeures restent ouvertes. Aucune ne se règle dans le code : mentions légales à fournir (n° 12),
-  connexion au serveur par mot de passe (n° 13), sauvegardes sur le même serveur que la base (n° 14).
+- Deux anomalies majeures restent ouvertes. Aucune ne se règle dans le code : mentions légales à fournir (n° 12),
+  sauvegardes sur le même serveur que la base (n° 14).
 
 ## Anomalies du second audit
 
@@ -71,7 +71,7 @@ que l'email arrive dans la boîte du consultant (regarder aussi les indésirable
 | 10 | Données personnelles | Aucune purge des prospects perdus. La durée se choisit dans l'admin ; vide, rien n'est effacé | Moyenne | Développeur, puis Client pour la durée | Corrigé, durée à choisir | `worker/test/retention.test.ts` |
 | 11 | Espace client | Aucun moyen de le fermer au public | Moyenne | Développeur | Corrigé (`CLIENT_PORTAL_ENABLED`) | `test/two-factor-policy.test.ts` |
 | 12 | Mentions légales, confidentialité | Informations de l'entreprise et texte juridique non fournis : les champs vides sont masqués | Majeure | Client | Ouvert | Admin, badge « Contenu manquant » |
-| 13 | Serveur | Le compte `root` accepte une connexion par mot de passe depuis Internet | Majeure | Développeur, avec l'accord du Client | Ouvert | Configuration SSH du serveur |
+| 13 | Serveur | Le compte `root` accepte une connexion par mot de passe depuis Internet | Majeure | Développeur, avec l'accord du Client | Corrigé le 24/12/2026 | Connexion par clé acceptée, sans clé refusée : `Permission denied (publickey)` |
 | 14 | Sauvegardes | Stockées sur le même serveur que la base | Majeure | Client (option de l'hébergeur) | Ouvert | [`../securite.md`](../securite.md) |
 | 15 | Administration | Double authentification facultative, choix du propriétaire | Moyenne | Développeur | Corrigé, en ligne | `docs/preuves/securite/02-double-authentification.md` |
 | 16 | Emails | Webhook Brevo non déclaré : les rebonds et les plaintes ne reviennent pas dans l'application | Moyenne | Développeur, avec l'accord du Client | Ouvert | [`../deliverability.md`](../deliverability.md) |
@@ -114,7 +114,7 @@ la compression. Le serveur compresse bien (158 Ko deviennent 26 Ko).
 - [x] 6. Les données fictives sont clairement identifiées. *Seuls restent les exemples de livrables, signalés « données fictives ».*
 - [ ] 7. Les mentions légales et la politique de confidentialité sont vérifiées. *n° 12.*
 - [x] 8. Les sauvegardes et la restauration sont testées.
-- [ ] 9. Les accès à l'admin et à l'espace client sont sécurisés. *Admin et espace client : oui. Reste l'accès technique au serveur (n° 13).*
-- [ ] 10. Les anomalies bloquantes et majeures sont corrigées. *Restent les n° 12, 13 et 14.*
+- [x] 9. Les accès à l'admin et à l'espace client sont sécurisés.
+- [ ] 10. Les anomalies bloquantes et majeures sont corrigées. *Restent les n° 12 et 14.*
 - [ ] 11. Le référencement de base et la mesure d'audience sont opérationnels. *Référencement fait, mesure d'audience à choisir (n° 18).*
 - [ ] 12. Le propriétaire du site a validé la recette par écrit.
